@@ -52,7 +52,7 @@ modules/
 4. `output projection_enis`의 NIC 이름(첫날 센서에서 MAC으로 확인)을 aws.yml `segments.<구간>.sensor_nics`에 → render → `engine.py apply`
 
 ## 알려진 한계
-- **CloudTrail·EventBridge가 서울 리전 하나**(CLAUDE.md 단일 리전): 공격자가 다른 리전(또는 STS 전역 엔드포인트 → us-east-1 기록)으로 키를 쓰면 규칙에 안 옴 — 사용자 결정 대기
+- **CloudTrail·EventBridge가 서울 리전 하나**(CLAUDE.md 단일 리전): 공격자가 다른 리전(또는 STS 전역 엔드포인트 → us-east-1 기록)으로 키를 쓰면 규칙에 안 옴 — **11/28 사용자 결정: 서울 하나 유지**(한계로 기록, 키를 밖으로 가져가 기본 리전 us-east-1에서 쓰는 경우는 못 잡음)
 - **S3 객체 시각은 못 되돌림**: 백업 버킷은 서사상 2025-09부터지만 객체는 구축 날부터. 30일 만료로 구축 30일 뒤엔 "오래된 버킷의 최근 30일"과 같은 모양
 - **IAM 생성일**(backup-legacy)도 못 되돌림 — 권한 0이라 공격자는 `iam:GetUser`로 못 봄
 - OS hostname(결정: 역할 이름 그대로)은 Terraform이 아니라 OS 쪽(SSM, 공통 베이스)에서 — EC2 기본은 `ip-10-0-x-x`

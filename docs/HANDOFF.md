@@ -278,3 +278,4 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 - **Deflect 구현**(Attivo, AWS 구축 뒤 — 벤더 원문 먼저, 05 22절의 "AD와 묶어 ❌"는 정정)
 - 브라우저 미끼 대응물·db-backup-01 디코이 밖 트래픽 녹화(VPC Traffic Mirroring)는 선택하지 않음 → 안 함, 이유만 기록(해석 — 다르면 사용자가 정정)
 - 벤더 기능별 현황 문서: `docs/06-vendor-implementation.md`
+- 11/28 결정(사용자): CloudTrail·EventBridge **서울 리전 하나 유지**(CLAUDE.md 그대로). 한계: 키를 밖에서 다른 리전·STS 전역 엔드포인트로 쓰면 경보 없음 → 보고서 한계로. AWS 자격증명은 전용 프로필 `deceptive2`(`AWS_PROFILE=deceptive2`)
