@@ -6,7 +6,7 @@
 ## 상태
 - 11/21: 첫 뼈대(VPC·서브넷 2개·SG 3개·호스트 3대), Terraform 1.17.2 + AWS provider 5.100.0, `validate` 통과
 - **11/26: 지금 설계로 다시 씀** — farm 서브넷, sensor(+투영 ENI), farm(중첩 가상화), EDH 트랩 포트, backup-writer·backup-legacy, 백업·운영 버킷, CloudTrail + EventBridge(읽기 전용 호출 포함). provider **6.74.0**(중첩 가상화 옵션이 6.x에만 있음 — 스키마로 확인), random 3.9.1. `fmt -check`·`validate` 통과
-- **apply·plan 전**: AWS 자격증명이 무효였음(11/26 `InvalidClientTokenId`) → 11/28에 자격증명 다시 설정 후 `plan`
+- **apply·plan 전**: 11/28 자격증명 설정(IAM 사용자 admin, 프로필 `deceptive2`, `infra/aws-env.sh`). 서울 리전 m8i·c8i·r8i `nested-virtualization` 지원 확인(CLI). **EC2 vCPU 한도(L-1216C47A) 8 < 필요 10**(t3.small 4대 8 + m8i.large 2) → 한도 상향 필요
 - state: **로컬**(백엔드 없음), `*.tfstate`·`terraform.tfvars`는 `.gitignore`
 
 ## 구성
@@ -59,6 +59,7 @@ modules/
 
 ## 쓰는 법
 ```sh
+source ../aws-env.sh                           # 자격증명: 저장소 밖 ~/.config/deceptive2-aws(권한 600, 11/28)
 cp terraform.tfvars.example terraform.tfvars   # admin_ip(curl -s https://checkip.amazonaws.com), 필요하면 alert_webhook_url
 terraform init
 terraform fmt -check -recursive && terraform validate
