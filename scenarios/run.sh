@@ -32,7 +32,11 @@ if "$CTL" "$ROOT/baits/engine.py" feature - status 2>/dev/null | grep -q '^foren
   echo "[run] 출발지 포렌식 상관기 켬 (pid $COR)"
   sleep 1
 fi
-cleanup(){ [ -n "$COR" ] && kill "$COR" 2>/dev/null || true; }
+# 침투 체인 감시기 — "체인" 경보는 이것만 보낸다(수신기 끝부터 따라감). 11/27: 빠져 있어 시나리오1 체인 경보가 0건이었음
+"$CTL" "$ROOT/forensics/chain.py" watch >"$OUT/chain.$N.log" 2>&1 &
+CHW=$!
+echo "[run] 침투 체인 감시기 켬 (pid $CHW)"
+cleanup(){ for p in $COR $CHW; do kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
 
 echo "[run] 시나리오 $N 실행"
@@ -40,7 +44,7 @@ echo "[run] 시나리오 $N 실행"
 
 echo "[run] 비동기 경보 대기(engagement·포렌식·체인) …"
 sleep 18
-cleanup; COR=""
+cleanup; COR=""; CHW=""
 
 n1=$(wc -l < "$SINK")
 last=$(( n1 - n0 + 5 ))

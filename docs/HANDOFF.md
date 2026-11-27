@@ -265,3 +265,8 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 - 한계 기록: S3 객체 시각·IAM 생성일 못 되돌림(서사 2025-09), OS hostname은 SSM 쪽
 
 - **11/28 세션이 바로 할 일(순서)**: 서울 리전 C8i/M8i/R8i 중첩 or metal 콘솔 확인 → Terraform 완성·apply(4절 9번) → aws.yml 값 채움(Terraform 출력) → 미끼 레지스트리 S3·Ansible aws_ssm(4절 8번) → backup-legacy 실제 IAM 키(권한 없음) → 전 역할 공격자 시점·경로·안쪽·탐지 검사 + compare.py 역할 규칙으로 진정성 재측정(4절 6번) → 시나리오1 EC2 리허설. Terraform은 AWS 자격증명이 있어야 apply·검증 가능해 11/28에 함(지금 로컬에선 blind 작성뿐)
+
+## 23. 11/27 — AWS 전 로컬 전체 재검증(사용자 요청)
+- 정적 검사 ✓(shellcheck 포함), `farm-host.sh check` 6단계 통과(부팅 직후엔 app-01 부하로 SSH 시간 초과 — **랩을 켠 뒤 app-01 부하 < 2.5 될 때까지 기다리고 check**), 시나리오 1·2·3 ○
+- 고친 것: ① `scenarios/run.sh`가 `chain.py watch`도 띄움(시나리오1 "체인" 경보 0건이던 것) ② `correlate.py`가 디코이 "세션" 요약 경보는 수집 안 함 + 출발 포트 없는 스냅숏은 "P 없음"(가짜 `P=systemd[1]` 제거), `forensics/tests/test_correlate.py`. 학습 로그 11/27
+- 랩·팜은 켜 둔 상태로 끝냄 — 끌 때 `infra/local-vm/farm-host.sh down` → `infra/local-vm/lab.sh down all`

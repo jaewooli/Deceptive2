@@ -96,6 +96,8 @@ def decide(alert, ip2host, name2host):
     src = alert.get("source")
     if src == "포렌식":
         return None, None, "자기 경보"
+    if src == "세션":   # 디코이 행동 기록 요약 — 출발 포트가 없고 세션 중·끝에 옴. P는 그 세션의 로그인(sshd) 경보가 이미 잡았다(11/27: 여기서 스냅숏을 뜨면 P=systemd[1]로 적혔음)
+        return None, None, "디코이 세션 요약 — 출발지는 그 세션의 로그인 경보가 이미 수집"
     if src == "감사":
         a = alert.get("audit") or {}
         exe = a.get("exe") or ""
@@ -219,7 +221,7 @@ def run_case(alert, line_no, host, args, why, v, dest, reg, recv_epoch=None):
                 case["target"] = {kk: rec.get(kk) for kk in ("pid", "alive", "anchor", "ses", "ssh_connection", "latency", "recovered")}
                 case["p_found_at"] = now()
                 case["alert_to_p_seconds"] = round(time.time() - recv_epoch, 3) if recv_epoch else None   # 수신기 시각(호스트 시계 — VM 시계와 다를 수 있음)
-                case["summary"] = summarize(rec)
+                case["summary"] = summarize(rec) if args else "P 없음(출발 포트 없음) — 서버 스냅숏만"   # pid 1은 기준점일 뿐 출발 프로세스가 아님
                 ses = rec.get("ses") or ""
                 pk = (host, "ses", ses) if ses and ses != "4294967295" else (host, "anchor", rec.get("anchor"))
                 case["p_key"] = list(pk)
