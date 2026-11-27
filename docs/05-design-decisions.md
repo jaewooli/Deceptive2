@@ -214,7 +214,8 @@
 | tar-pit(Illusive) | 여유 시 | 포렌식 수집 시간을 벌기 위한 보조 — PG `auth_delay`로 가능 |
 | 자동 격리(Zscaler) | 12/1 판정 | 오탐 0 미끼 유형에만 의미 — 오탐 분석 뒤에만 정할 수 있음 |
 | 노출 제거 ASM(Illusive)·ADAssessor(Attivo) | 12/2 점검만 | 디셉션 전에 실제 노출을 없애는 것이 먼저라는 원칙만 시나리오 전 점검으로 |
-| AD 응답 조작·연결 전환(ADSecure·Deflect) | ❌ | 환경에 Windows AD가 없음(리눅스 SaaS). 대비로만 언급 |
+| AD 응답 조작(ADSecure) | ❌ | 환경에 Windows AD가 없음(리눅스 SaaS). 대비로만 언급 |
+| 연결 전환(Deflect, Attivo) | ✅ 11/27 결정, AWS 뒤 | AD 기능이 아님(11/27 정정 — 예전엔 ADSecure와 묶어 ❌). 벤더 원문 확인 후 구현 |
 | 에뮬레이션 대량 디코이(MirageMaker) | ❌ | 직전 프로젝트에서 에뮬레이션이 들키는 것을 이미 봄. 넓이는 투영으로 |
 | AI 자동 배치·동적 생성(Acalvio) | ❌ | 근거를 설명할 수 없는 배치는 "근거를 갖고 정한다"는 원칙과 충돌 → 규칙으로 대신 |
 | 기존 EDR·ZTNA 에이전트로 미끼 배포(S1·Zscaler) | ❌ | 그런 에이전트가 없음. 대신 회사에 원래 있을 관리 채널(SSM/Ansible) |

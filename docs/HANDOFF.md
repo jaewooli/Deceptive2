@@ -271,3 +271,10 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 - 고친 것: ① `scenarios/run.sh`가 `chain.py watch`도 띄움(시나리오1 "체인" 경보 0건이던 것) ② `correlate.py`가 디코이 "세션" 요약 경보는 수집 안 함 + 출발 포트 없는 스냅숏은 "P 없음"(가짜 `P=systemd[1]` 제거), `forensics/tests/test_correlate.py`. 학습 로그 11/27
 - 랩·팜은 켜 둔 상태로 끝냄 — 끌 때 `infra/local-vm/farm-host.sh down` → `infra/local-vm/lab.sh down all`
 - 추가 점검(11/27): ① **freshclam이 세 서버 모두 OOM으로 실패 → `systemctl is-system-running` = degraded**(새 DB를 시험 로드하는 단계, 로컬 VM 768MB~1GB). 세 서버 같아서 디코이 단서는 아니지만 부팅 직후 부하 폭주(app-01 load 17)의 원인 중 하나. **11/28 AWS t3.small(2GB)에서 freshclam 성공·degraded 아님 확인**(완료 조건 "OOM 없음"), 안 되면 세 서버 공통으로 대책(예: `TestDatabases no`) — 사용자 확인 ② 디코이 SSH 경보 7.8초는 부팅 부하 때 일시적, 재측정 1.8·1.9초 ③ features 검사의 "끔" 14개는 기술을 다 켠 상태라 건너뜀(이번에 끔 상태는 검증 안 함)
+
+### 23a. 11/27 결정(사용자) — 남은 벤더 기능 순서
+- **AWS 먼저**(11/28 예정대로). 자동 격리(12/1)·노출 제거(12/2)는 원래 날짜에 AWS 위에서. 근거: 격리는 오탐 0 유형에만(기준선 필요)·보안 그룹 격리, 노출 제거 대상(AWS 키·IAM)은 AWS를 올려야 생김
+- **노출 제거 = 자동 탐색**(수동 점검 대신 — 11/22 축소 감사 7번 되돌림)
+- **Deflect 구현**(Attivo, AWS 구축 뒤 — 벤더 원문 먼저, 05 22절의 "AD와 묶어 ❌"는 정정)
+- 브라우저 미끼 대응물·db-backup-01 디코이 밖 트래픽 녹화(VPC Traffic Mirroring)는 선택하지 않음 → 안 함, 이유만 기록(해석 — 다르면 사용자가 정정)
+- 벤더 기능별 현황 문서: `docs/06-vendor-implementation.md`
