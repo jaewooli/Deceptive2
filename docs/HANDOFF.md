@@ -270,3 +270,4 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 - 정적 검사 ✓(shellcheck 포함), `farm-host.sh check` 6단계 통과(부팅 직후엔 app-01 부하로 SSH 시간 초과 — **랩을 켠 뒤 app-01 부하 < 2.5 될 때까지 기다리고 check**), 시나리오 1·2·3 ○
 - 고친 것: ① `scenarios/run.sh`가 `chain.py watch`도 띄움(시나리오1 "체인" 경보 0건이던 것) ② `correlate.py`가 디코이 "세션" 요약 경보는 수집 안 함 + 출발 포트 없는 스냅숏은 "P 없음"(가짜 `P=systemd[1]` 제거), `forensics/tests/test_correlate.py`. 학습 로그 11/27
 - 랩·팜은 켜 둔 상태로 끝냄 — 끌 때 `infra/local-vm/farm-host.sh down` → `infra/local-vm/lab.sh down all`
+- 추가 점검(11/27): ① **freshclam이 세 서버 모두 OOM으로 실패 → `systemctl is-system-running` = degraded**(새 DB를 시험 로드하는 단계, 로컬 VM 768MB~1GB). 세 서버 같아서 디코이 단서는 아니지만 부팅 직후 부하 폭주(app-01 load 17)의 원인 중 하나. **11/28 AWS t3.small(2GB)에서 freshclam 성공·degraded 아님 확인**(완료 조건 "OOM 없음"), 안 되면 세 서버 공통으로 대책(예: `TestDatabases no`) — 사용자 확인 ② 디코이 SSH 경보 7.8초는 부팅 부하 때 일시적, 재측정 1.8·1.9초 ③ features 검사의 "끔" 14개는 기술을 다 켠 상태라 건너뜀(이번에 끔 상태는 검증 안 함)
