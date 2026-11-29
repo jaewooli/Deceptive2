@@ -288,4 +288,7 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 - **비밀값(저장소 밖 `~/.config/deceptive2-aws/`)**: 관리 키 id_ed25519, moayeyak-db.pw. backup-legacy 키는 삭제함(다음 구축 때 provision.sh가 새로 만듦)
 - **out/ 정리**: `out/baits` = AWS 레지스트리(T6 키는 삭제됨 — 다음 구축 땐 `out/baits`를 지우고 새로). **로컬 랩 레지스트리 백업 = `out/baits.local-2026-11-29`**(로컬로 돌아갈 땐 `rm -rf out/baits && mv out/baits.local-2026-11-29 out/baits && python3 infra/env/render.py local`). 로컬 경보 원자료 `~/.cache/deceptive2-vm/webhook.local-2026-11-29.jsonl`. AWS 원자료 `out/aws-2026-11-29/`(CloudTrail·CloudWatch 로그), `out/baseline/aws-2026-11-29.webhook.jsonl`
 - **결과**: 탐지 7경로 통과(서버→수신 중앙값 0.49초), backup-legacy 키 경보 3.6~4.6초, 시나리오1 팜 필요 2종 외 6종 ○·체인 하나·포렌식 P 0.2~0.8초(연결 재사용 뒤), 기준선 app-01 1회. 학습 로그 11/29 두 항목
-- **남은 일**: ① 팜(한도) → 센서 터널 → `engine.py plan` 투영 주소 → tfvars projections → apply → feature projection·trap on ② 진정성 EC2 재측정(compare.py 역할 규칙, 4절 6번) ③ 기준선 web-01·db-backup-01 목록 + 11/30 오탐 분석(원자료 위) ④ 남은 지연 = CloudWatch Logs 내려받기 3~11초(수신 구조 한계)
+- **11/29 오후 추가(서버 없이)**: 기준선 `scenarios/baseline/{web-01,db-backup-01}.md` + `run-web-01.sh`·`run-db-backup-01.sh`(`lib.sh`), `compare.py --role backup|stale|company`(4절 6번 해결 — 실행표는 validation/README), moa-notify 감사 경로 버그 수정(openat dirfd), 주간 점검(plan-wbs 8절)
+- **다음에 AWS를 올릴 때(사용자: 기준선이 필요할 때 다시 올림) 한 번에**: provision.sh → detect.py → 세 서버 기준선(`LAB=infra/aws/lab.sh BASELINE_HEAVY=1 SCAN_CIDR=10.0.2.0/24`) → 진정성 재측정(역할별) → 부하 테스트(`infra/loadtest/`) → (한도 승인 시) 팜·투영·트랩 → 시나리오 1·2·3. 상관기 쓰기 전 `infra/aws/ssh.sh <역할> true`로 연결 데워 두기
+- **결정 대기(사용자)**: 한도 승인이 늦으면 투영 드롭 기준(디코이 1개 / 투영 제거)을 쓸지
+- 남은 한계: 경보 → 상관기 도착 3~11초(CloudWatch Logs 내려받기 — 수신 구조)
