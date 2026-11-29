@@ -7,6 +7,7 @@
 import argparse
 import base64
 import hashlib
+import glob
 import json
 import logging
 import os
@@ -721,6 +722,8 @@ class AuditFiles:
         self.host = host
         self.keys = cfg.get("keys", {"secret-files": "자격증명 파일 열람", "persistence": "지속성 경로 변경"})
         self.skip_exe = set(cfg.get("skip_exe", ["/usr/sbin/sshd", "/usr/sbin/auditctl"]))
+        self.cfg_dirs = cfg.get("watch_dirs")   # 시험용(없으면 /etc/audit/rules.d에서 dir=·-w 경로)
+        self._dirs = None
         self.window = float(cfg.get("dedupe_seconds", 30))
         self.ev = {}        # serial → {ts, syscall, paths, cwd, title, last}
         self.seen = {}      # (pid, key, path) → 시각
@@ -760,6 +763,55 @@ class AuditFiles:
             out += self._finish(serial)
         return out
 
+    # openat(dirfd, "이름")(grep -r·tar·find처럼 디렉터리를 연 뒤 상대 이름으로 여는 도구): 이름의 기준은 cwd가 아니라 dirfd —
+    # cwd를 붙이면 엉뚱한 파일을 가리킨다(11/29 기준선: grep -r가 연 ~postgres/.aws/credentials가 /home/ubuntu/credentials로 보임).
+    # PATH 기록의 inode로 감사 규칙이 감시하는 디렉터리 안에서 진짜 파일을 찾고, 못 찾으면 "?/이름"(위치 모름)으로 남김
+    AT_FDCWD = ("ffffff9c", "ffffffffffffff9c")
+    PERSIST_BASENAMES = {"authorized_keys", "authorized_keys2", "ld.so.preload"}
+
+    def _abs(self, n, p, sc, cwd):
+        if n.startswith("/"):
+            return os.path.normpath(n)
+        if sc.get("syscall") in ("257", "437") and str(sc.get("a0", "ffffff9c")).lower() not in self.AT_FDCWD:
+            return self._by_inode(n, p.get("inode")) or "?/" + n
+        return os.path.normpath(os.path.join(cwd, n)) if cwd else n
+
+    def _watch_dirs(self):
+        if self.cfg_dirs is not None:
+            return self.cfg_dirs
+        now = time.monotonic()
+        if not self._dirs or now - self._dirs[0] > 60:
+            ds = []
+            for f in sorted(glob.glob("/etc/audit/rules.d/*.rules")):
+                try:
+                    txt = open(f, encoding="utf-8", errors="replace").read()
+                except OSError:
+                    continue
+                ds += re.findall(r"-F dir=(\S+)", txt) + re.findall(r"^-w (\S+)", txt, re.M)
+            self._dirs = (now, [d for d in dict.fromkeys(ds) if os.path.isdir(d)])
+        return self._dirs[1]
+
+    def _by_inode(self, n, inode):
+        try:
+            ino = int(inode)
+        except (TypeError, ValueError):
+            return None
+        base = os.path.basename(n)
+        for d in self._watch_dirs():
+            seen = 0
+            for root, _dirs, files in os.walk(d):
+                seen += len(files)
+                if seen > 5000:   # 감시 디렉터리는 작다(~/.ssh·~/.aws·서비스 환경 파일) — 큰 트리는 포기
+                    break
+                if base in files:
+                    c = os.path.join(root, base)
+                    try:
+                        if os.stat(c, follow_symlinks=False).st_ino == ino:
+                            return c
+                    except OSError:
+                        pass
+        return None
+
     def _finish(self, serial):
         e = self.ev.pop(serial, None)
         if not e:
@@ -774,9 +826,9 @@ class AuditFiles:
             if not n or p.get("nametype") == "PARENT" or p.get("mode", "").startswith("04"):   # 디렉터리 자체
                 if not (key == "persistence" and p.get("nametype") == "CREATE" and n.endswith("/.ssh")):
                     continue
-            if not n.startswith("/") and e["cwd"]:
-                n = os.path.normpath(os.path.join(e["cwd"], n))
-            if key == "persistence" and not (self.PERSIST_NAMES.search(n) or (p.get("nametype") == "CREATE" and n.endswith("/.ssh"))):
+            n = self._abs(n, p, sc, e["cwd"])
+            if key == "persistence" and not (self.PERSIST_NAMES.search(n) or (p.get("nametype") == "CREATE" and n.endswith("/.ssh"))
+                                             or (n.startswith("?/") and os.path.basename(n) in self.PERSIST_BASENAMES)):
                 continue
             names.append((n, p.get("nametype", "")))
         if not names:

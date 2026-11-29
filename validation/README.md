@@ -118,3 +118,16 @@ python3 -I validation/compare.py $D/lt-decoy.txt $D/lt-app.txt --probe $D/lt-dec
 - **tar-pit 접속 지연 단서(신규, 실측)**: 투영 디코이(stg) 첫 TCP 접속 **2.22초** vs 진짜 app-01 **0.03초**(web-01에서 3회). 포렌식 P 포착(짧은 연결)의 대가로 팜 relay 출구가 SYN+ACK만 2초 늦추는 설계(11/24, 사용자 승인). **스캐너가 접속 시간을 비교하면 투영 디코이가 드러난다** — 기록된 한계. 그 뒤 패킷은 정상(ping 5~11ms). db-backup-01(팜 밖 진짜 EC2)은 tar-pit 없음 → 영향 없음
 - **AWS 전 결론**: 꼭 고칠 진정성 버그 없음. 깨끗한 역할별 숫자(투영·web-01 포함)는 **compare.py 역할별 규칙(HANDOFF 4절 6번)** 이 있어야 — AWS에서 전 역할을 한 번에(11/29 EC2 재측정)
 - 원자료: `out/validation/2026-11-26/`(커밋 안 함)
+
+## 역할별 측정 (11/29 — HANDOFF 4절 6번, 전엔 db-backup-01에 고정)
+`compare.py --role backup|stale|company`. 비교 서버 쪽 `collect.sh`에는 `PEERS="<대상 이름>"`을 넘겨 known_hosts·이름 해석에서 그 이름을 찾게 한다(stdin 실행 그대로: `sudo PEERS=stg-01 bash -s < validation/collect.sh`).
+
+| 대상 | 비교 | 명령 |
+|---|---|---|
+| db-backup-01 | app-01 | `compare.py dbb.txt app.txt` (기본 backup) |
+| stg-01(투영) | web-01(PEERS=stg-01) | `compare.py stg.txt web.txt --role stale --account deploy --last-use 2025-05-12 --name stg-01` |
+| dev-01(투영) | app-01(PEERS=dev-01) | `compare.py dev.txt app.txt --role stale --account <개발자 계정> --last-use 2025-05-12 --name dev-01` |
+| web-01 | app-01 | `compare.py web.txt app.txt --role company --allow 'nginx\|gunicorn\|moayeyak\|deploy\|report-sync'` |
+- 11/26 원자료로 회귀: 기본 역할 판정 46행 모두 같음(문구 2곳만 — C1·C3 "비교 서버")
+- stale·company는 backup 역할의 허용 차이(rsync·backup)를 쓰지 않는다 — 역할 서비스는 `--allow`로 명시
+- AWS 실측은 다음 구축 때(11/29 구축에선 팜이 없어 stg·dev 없음, 서버를 내림)

@@ -119,7 +119,9 @@ for h in $(homes); do
   d=${h#*:}; f=$d/.ssh/known_hosts
   [ -f "$f" ] || continue
   echo "${h%%:*} known_hosts=$(grep -c . "$f") mtime=$(stat -c %y "$f" | cut -d. -f1)"
-  ssh-keygen -F db-backup-01 -f "$f" 2>/dev/null | grep -v '^#' | awk '{print $2, $3}' | ssh-keygen -lf - 2>/dev/null | awk -v u="${h%%:*}" '{print "kh", u, $2}'
+  for p in ${PEERS:-db-backup-01}; do   # 이 서버가 아는(아는 척해야 하는) 디코이 이름 — 역할별 측정(11/29): PEERS="stg-01 dev-01"
+    ssh-keygen -F "$p" -f "$f" 2>/dev/null | grep -v '^#' | awk '{print $2, $3}' | ssh-keygen -lf - 2>/dev/null | awk -v u="${h%%:*}" -v p="$p" '{print "kh", u, $2, p}'
+  done
 done
 for k in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$k" | awk '{print "hostkey", $2}'; done
 echo "-- Accepted 로그인 출발지"
@@ -133,7 +135,7 @@ done
 
 sec C3
 grep -vE '^\s*(#|$)' /etc/hosts
-for n in db-backup-01 app-01 web-01; do echo "$n -> $(getent hosts "$n" | awk '{print $1}')"; done
+for n in ${PEERS:-db-backup-01} app-01 web-01; do echo "$n -> $(getent hosts "$n" | awk '{print $1}')"; done
 
 sec C4
 ss -Htan state established | awk '{print $3, $4}' | grep -vE '127\.0\.0\.1|\[::1\]' | sort | uniq -c | head -n 20

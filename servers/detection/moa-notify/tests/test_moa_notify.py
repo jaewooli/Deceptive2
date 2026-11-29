@@ -384,13 +384,13 @@ if __name__ == "__main__":
     unittest.main()
 
 
-def audit_ev(serial, key, syscall, comm, exe, paths, cwd="/root", pid=4242, auid="ubuntu", success="yes"):
+def audit_ev(serial, key, syscall, comm, exe, paths, cwd="/root", pid=4242, auid="ubuntu", success="yes", a0="ffffff9c", inode=1):
     ts = "1795439495.856"
-    out = [f'type=SYSCALL msg=audit({ts}:{serial}): arch=c000003e syscall={syscall} success={success} exit=3 items={len(paths)} '
+    out = [f'type=SYSCALL msg=audit({ts}:{serial}): arch=c000003e syscall={syscall} success={success} a0={a0} exit=3 items={len(paths)} '
            f'ppid=100 pid={pid} auid=1000 uid=0 gid=0 ses=7 comm="{comm}" exe="{exe}" key="{key}"\x1dAUID="{auid}" UID="root"',
            f'type=CWD msg=audit({ts}:{serial}): cwd="{cwd}"']
     for i, (name, nametype, mode) in enumerate(paths):
-        out.append(f'type=PATH msg=audit({ts}:{serial}): item={i} name="{name}" inode=1 dev=fd:01 mode={mode} ouid=0 ogid=0 nametype={nametype}')
+        out.append(f'type=PATH msg=audit({ts}:{serial}): item={i} name="{name}" inode={inode} dev=fd:01 mode={mode} ouid=0 ogid=0 nametype={nametype}')
     out.append(f"type=PROCTITLE msg=audit({ts}:{serial}): proctitle=" + f"{comm}\x00x".encode().hex())
     return out
 
@@ -412,6 +412,27 @@ class AuditFilesTest(unittest.TestCase):
         ev = feed_all(self.w, audit_ev(2, "secret-files", 257, "less", "/usr/bin/less", [("config", "NORMAL", "0100644")],
                                        cwd="/home/deploy/.ssh"))
         self.assertEqual(ev[0]["audit"]["paths"], ["/home/deploy/.ssh/config"])
+
+    def test_dirfd_relative_name_resolved_by_inode_not_cwd(self):
+        # grep -r·tar는 openat(dirfd, "credentials") — cwd(/home/ubuntu)를 붙이면 엉뚱한 파일(11/29 기준선)
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            aws = os.path.join(d, "pg", ".aws"); os.makedirs(aws)
+            f = os.path.join(aws, "credentials"); open(f, "w").close()
+            w = mn.AuditFiles({"watch_dirs": [os.path.join(d, "pg", ".aws")]}, "app-01")
+            ev = feed_all(w, audit_ev(20, "secret-files", 257, "grep", "/usr/bin/grep", [("credentials", "NORMAL", "0100600")],
+                                      cwd="/home/ubuntu", a0="5", inode=os.stat(f).st_ino))
+            self.assertEqual(ev[0]["audit"]["paths"], [f])
+            ev = feed_all(w, audit_ev(21, "secret-files", 257, "tar", "/usr/bin/tar", [("config", "NORMAL", "0100600")],
+                                      cwd="/home/ubuntu", a0="7", inode=999999999))
+            self.assertEqual(ev[0]["audit"]["paths"], ["?/config"])   # 위치를 모르면 모른다고(cwd로 꾸미지 않음)
+
+    def test_dirfd_unresolved_authorized_keys_still_persistence(self):
+        w = mn.AuditFiles({"watch_dirs": []}, "app-01")
+        ev = feed_all(w, audit_ev(22, "persistence", 257, "python3", "/usr/bin/python3", [("authorized_keys", "CREATE", "0100600")],
+                                  a0="3", inode=12345))
+        self.assertEqual(len(ev), 1)
+        self.assertIn("?/authorized_keys", ev[0]["result"])
 
     def test_directory_listing_and_sshd_and_auditctl_ignored(self):
         ev = feed_all(self.w, audit_ev(3, "secret-files", 257, "ls", "/usr/bin/ls", [("/root/.ssh", "NORMAL", "040700")])

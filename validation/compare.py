@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """구별 단서 판정 (checks.md 43개, 자동 층·사람 층). collect.sh·probe.sh·botprobe.sh 원자료를 받아 항목별로 판정한다.
-  python3 -I validation/compare.py <디코이.txt> <app.txt> [--probe <디코이.probe> <app.probe>] [--bot <디코이.bot> <app.bot>] [--addrs <디코이.addrs>] > report.md
+  python3 -I validation/compare.py <대상.txt> <비교.txt> [--probe …] [--bot …] [--addrs …] [--role backup|stale|company] [--account 계정] [--last-use YYYY-MM-DD] [--name 이름] [--allow 정규식] > report.md
+역할 프로필(11/29, HANDOFF 4절 6번 — 전엔 db-backup-01에 고정):
+  backup  (기본) db-backup-01 — 계정 backup, 2025-09 S3 전환 뒤 방치, 덤프·rsync·복원 DB
+  stale   방치된 옛 서버(투영 디코이 stg-01·dev-01) — --account(stg: deploy)·--last-use(2025-05-12)·--name.
+          서사 계정의 히스토리·홈 날짜가 마지막 사용일에서 멈췄는지, 다른 서버가 그 이름·호스트 키를 아는지. 백업 전용 항목은 na
+  company 운영 중인 회사 서버(web-01) — 서사 항목은 na, 구축·감시 흔적·패키지·서비스 차이만(역할 서비스는 --allow로)
+  수집: 비교 서버 쪽 collect.sh에 PEERS="<대상 이름>"(known_hosts·이름 해석에서 찾을 이름)
 
 판정
   ok     기대 상태와 맞음
@@ -16,6 +22,9 @@ from datetime import date, timedelta
 
 START, CUT = "2024-06", "2025-09"          # 서사: 구축·운영 시작 → S3 전환(이후 방치) → 2026-11 재구축(11/22)
 LAUNCH, LAST_DUMP = "2024-06-14", "2025-09-15"  # 덤프 기간(make_carryover.py와 같음)
+PROFILE = {"role": "backup", "account": "backup", "cut": CUT, "name": "db-backup-01", "allow": r"rsync|backup"}
+BACKUP_ONLY = {"A9", "A10", "C2", "C5", "C6", "F1", "F3"}     # 백업 서버 서사에만 있는 항목
+NARRATIVE = {"A2", "A3", "A4", "C1", "C3", "F6"}              # 서사 계정·이름이 있는 디코이(backup·stale)
 TERMS = re.compile(r"\b(deceptive2?|honeypot|honeytoken|decoy|canary|cowrie|lure|bait)\b", re.I)
 
 
@@ -96,24 +105,27 @@ def a1(h, r):
     rb = rebuild(h)
     begins = next((l for l in h["A1"] if l.startswith("wtmp begins")), "")
     users = {l.split()[0] for l in h["A1"] if l and not l.startswith(("reboot", "wtmp", "-")) and len(l.split()) > 3}
-    if r == "decoy" and "backup" in users:
-        return "clue", "재구축 뒤 `backup` 로그인 기록이 있음"
+    acc = PROFILE["account"]
+    if r == "decoy" and acc in users:
+        return "clue", f"재구축 뒤 `{acc}` 로그인 기록이 있음"
     return "ok", f"wtmp는 재구축({rb}) 뒤부터, 로그인 사용자 {sorted(users) or '없음'}"
 
 
 @rule("A2", "⏱", ("decoy",))
 def a2(h, r):
-    line = next((l for l in h["A2"] if l.split()[:1] == ["backup"]), "")
-    return ("clue", f"새 서버에 `backup` 로그인 기록: {line.strip()}") if line else ("ok", "`backup` 새 서버 로그인 없음(옛 lastlog는 안 옮김)")
+    acc = PROFILE["account"]
+    line = next((l for l in h["A2"] if l.split()[:1] == [acc]), "")
+    return ("clue", f"새 서버에 `{acc}` 로그인 기록: {line.strip()}") if line else ("ok", f"`{acc}` 새 서버 로그인 없음(옛 lastlog는 안 옮김)")
 
 
 @rule("A3", "⏱", ("decoy",))
 def a3(h, r):
-    line = next((l for l in h["A3"] if l.startswith("backup ")), "")
+    acc, cut = PROFILE["account"], PROFILE["cut"]
+    line = next((l for l in h["A3"] if l.startswith(acc + " ")), "")
     if not line or "없음" in line:
-        return "clue", "`backup` 히스토리 없음"
+        return "clue", f"`{acc}` 히스토리 없음"
     m = re.search(r"mtime=(\S+)", line)
-    return ("ok" if m and m.group(1)[:7] == CUT else "clue"), line.split("  ")[0]
+    return ("ok" if m and m.group(1)[:7] == cut else "clue"), line.split("  ")[0]
 
 
 @rule("A4", "⏱")
@@ -121,14 +133,15 @@ def a4(h, r):
     # 옮겨 온 홈(backup)은 옛 날짜에 퍼져 있어야 하고, 재구축 뒤 만든 관리자 홈(ubuntu·root)은 최근이어도 된다
     if r != "decoy":
         return "ok", "운영 서버 관리자 홈은 재구축 뒤 것(옮겨 온 서비스 계정 홈은 11/27 이후 확인)"
-    line = next((l for l in h["A4"] if l.startswith("backup ")), "")
+    acc, cut = PROFILE["account"], PROFILE["cut"]
+    line = next((l for l in h["A4"] if l.startswith(acc + " ")), "")
     if not line:
-        return "clue", "`backup` 홈 없음"
+        return "clue", f"`{acc}` 홈 없음"
     cnt = {p.rsplit(":", 1)[0]: int(p.rsplit(":", 1)[1]) for p in line.split()[1:]}
-    tot, old = sum(cnt.values()), sum(v for k, v in cnt.items() if START <= k <= CUT)
-    months = sorted(k for k in cnt if START <= k <= CUT)
+    tot, old = sum(cnt.values()), sum(v for k, v in cnt.items() if START <= k <= cut)
+    months = sorted(k for k in cnt if START <= k <= cut)
     ok = tot and old / tot >= 0.9 and len(months) >= 6
-    return ("ok" if ok else "clue"), f"`backup` 파일 {old}/{tot}개가 {START}~{CUT}, {len(months)}개 달에 퍼짐"
+    return ("ok" if ok else "clue"), f"`{acc}` 파일 {old}/{tot}개가 {START}~{cut}, {len(months)}개 달에 퍼짐"
 
 
 @rule("A5", "⏱")
@@ -257,11 +270,12 @@ def b7(h, r, app=None):
 @rule("C1", "↔", ("decoy",))
 def c1(h, r, app=None):
     hostfps = {l.split()[1] for l in h["C1"] if l.startswith("hostkey ")}
-    kh = [l.split() for l in app["C1"] if l.startswith("kh ")] if app else []
+    nm = PROFILE["name"]
+    kh = [l.split() for l in app["C1"] if l.startswith("kh ") and (len(l.split()) < 4 or l.split()[3] == nm)] if app else []
     if not kh:
-        return "clue", "app-01 known_hosts에 db-backup-01 없음(app-01 백업 계정은 11/27 확정)"
-    match = [u for _, u, fp in kh if fp in hostfps]
-    return ("ok", f"app-01 {match} known_hosts ↔ 디코이 호스트 키 일치") if match else ("clue", "app-01 known_hosts의 db-backup-01 키가 디코이 키와 다름")
+        return "clue", f"비교 서버 known_hosts에 {nm} 없음"
+    match = [k[1] for k in kh if k[2] in hostfps]
+    return ("ok", f"비교 서버 {match} known_hosts ↔ {nm} 호스트 키 일치") if match else ("clue", f"비교 서버 known_hosts의 {nm} 키가 대상 키와 다름")
 
 
 @rule("C2", "↔", ("decoy",))
@@ -272,9 +286,10 @@ def c2(h, r):
 
 @rule("C3", "↔", ("decoy",))
 def c3(h, r, app=None):
-    line = next((l for l in app["C3"] if l.startswith("db-backup-01 ->")), "") if app else ""
+    nm = PROFILE["name"]
+    line = next((l for l in app["C3"] if l.startswith(nm + " ->")), "") if app else ""
     ip = line.split("->", 1)[1].strip() if line else ""
-    return ("ok", f"app-01에서 db-backup-01 → {ip}") if ip else ("clue", "다른 서버에서 db-backup-01 이름을 모름(미끼 T1~T5 전)")
+    return ("ok", f"비교 서버에서 {nm} → {ip}") if ip else ("clue", f"다른 서버에서 {nm} 이름을 모름")
 
 
 @rule("C4", "⏱")
@@ -305,7 +320,8 @@ def c6(h, r):
     return "clue", f"rsync 흔적 부족 ({state}, rrsync 키 {rr or 0}, cron.d {'있음' if cron else '없음'})"
 
 # 역할 차이로 디코이에만 있어도 되는 것(= 항목). moa-notify·clamav-scan은 공통이라 여기 없다
-ROLE_DECOY = re.compile(r"rsync|backup", re.I)
+def role_allow():
+    return re.compile(PROFILE["allow"], re.I) if PROFILE["allow"] else re.compile(r"(?!x)x")
 
 
 def diff_rule(i, norm=lambda l: l, probe=False):
@@ -315,7 +331,8 @@ def diff_rule(i, norm=lambda l: l, probe=False):
         b = {norm(l) for l in app[key] if l.strip()}
         if probe and not a:
             return "skip", "probe 결과 없음"
-        only_d = sorted(x for x in a - b if not ROLE_DECOY.search(x))
+        allow = role_allow()
+        only_d = sorted(x for x in a - b if not allow.search(x))
         only_a = sorted(b - a)
         if not only_d and not only_a:
             return "ok", "app-01과 같음" + (" (바깥 응답)" if probe else "")
@@ -454,10 +471,11 @@ def f5(h, r):
 
 @rule("F6", "↔", ("decoy",))
 def f6(h, r):
-    line = next((l for l in h["F6"] if l.split()[:1] == ["backup"]), "")
+    acc = PROFILE["account"]
+    line = next((l for l in h["F6"] if l.split()[:1] == [acc]), "")
     if line and not re.search(r"nologin|false", line):
         return "ok", line
-    return "clue", "`backup`(uid 34)이 배포판 기본 그대로(셸 nologin, 사용 흔적 없음)"
+    return "clue", f"`{acc}` 계정이 없거나 셸이 nologin(사용 흔적과 안 맞음)"
 
 
 # ---------------------------------------------------------------- 자동 층(봇) S1~S4 — botprobe.sh
@@ -514,12 +532,23 @@ def tier(i):
 # ---------------------------------------------------------------- 실행
 def run(h, role, app):
     out = {}
+    prof = PROFILE["role"]
     for i, (kind, roles, f) in RULES.items():
-        if role not in roles:
+        r = role
+        if role == "decoy" and prof == "company":
+            # 운영 중인 회사 서버: 서사 항목은 해당 없음, 비교 판정(= 항목)은 그대로, 나머지는 운영 서버 기준으로
+            if i in BACKUP_ONLY or i in NARRATIVE or (roles == ("decoy",) and kind != "="):
+                out[i] = ("na", "운영 서버(company) — 서사 항목 해당 없음", "")
+                continue
+            r = "app" if "app" in roles else "decoy"
+        elif role == "decoy" and prof != "backup" and i in BACKUP_ONLY:
+            out[i] = ("na", f"{prof} 역할 — 백업 서버 항목 해당 없음", "")
+            continue
+        elif role not in roles:
             out[i] = ("na", "역할 차이로 해당 없음", "")
             continue
         try:
-            res = f(h, role, app) if "app" in f.__code__.co_varnames[:f.__code__.co_argcount] else f(h, role)
+            res = f(h, r, app) if "app" in f.__code__.co_varnames[:f.__code__.co_argcount] else f(h, r)
         except Exception as e:  # 원자료 형식이 바뀌면 판정 대신 오류를 보이게
             res = ("skip", f"판정 오류: {e!r}")
         out[i] = tuple(res) + ("",) * (3 - len(res))
@@ -539,6 +568,13 @@ def main():
             k = args.index(flag)
             opt[flag] = args[k + 1:k + 3]
             del args[k:k + 3]
+    for flag, k in (("--role", "role"), ("--account", "account"), ("--name", "name"), ("--allow", "allow"), ("--last-use", "cut")):
+        if flag in args:
+            j = args.index(flag)
+            PROFILE[k] = args[j + 1][:7] if k == "cut" else args[j + 1]
+            del args[j:j + 2]
+    if PROFILE["role"] != "backup" and "--allow" not in sys.argv:
+        PROFILE["allow"] = ""   # backup의 허용(rsync·backup)은 그 역할 것
     d = Host(args[0], opt["--probe"][0], opt["--bot"][0])
     a = Host(args[1], opt["--probe"][1], opt["--bot"][1])
     if addrs:
@@ -558,7 +594,7 @@ def main():
     skipped = [i for i in order if rd[i][0] == "skip"]
     local = [i for i in order if "[로컬]" in rd[i][2] or "[로컬]" in ra[i][2]]
 
-    print(f"# 구별 단서 측정 — {d.now} (디코이 `{d.name}` · 비교 `{a.name}`)\n")
+    print(f"# 구별 단서 측정 — {d.now} (대상 `{d.name}` · 비교 `{a.name}` · 역할 {PROFILE['role']}, 계정 {PROFILE['account']}, 기준 {PROFILE['cut']})\n")
     for t, desc in (("자동", "봇·스캐너가 하는 검사 — 계산 자원이 있는 진짜 리눅스인가, 응답이 진짜 서비스인가"),
                     ("사람", "사람이 하는 시멘틱 검사 — 이 서버가 무엇이고 이야기가 맞는가")):
         ids = [i for i in order if tier(i) == t]
