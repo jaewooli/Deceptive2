@@ -13,7 +13,7 @@
 #   그래서 로컬 리허설은 "키 열람" 관측치(호스트 1차 경보)만 만든다. 실제 AWS 호출(2차)은 11/28.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-LAB="$ROOT/infra/local-vm/lab.sh"
+LAB="${LAB:-$ROOT/infra/local-vm/lab.sh}"   # AWS: LAB=infra/aws/lab.sh
 
 echo "[시나리오2] app-01 에서 backup-legacy 키 열람 (호스트 1차). AWS 2차(CloudTrail)는 11/28"
 # 로그인 세션(auid 있음)으로 자격증명 파일을 읽는다 — A5/A6 백업 cron(auid unset)과 구별되는 "사람이 열었다"

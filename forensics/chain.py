@@ -34,6 +34,7 @@ import yaml  # noqa: E402
 OUT = ROOT / "out" / "chains"
 FOR = ROOT / "out" / "forensics"
 SINK = Path(os.path.expanduser("~/.cache/deceptive2-vm/webhook.jsonl"))
+ROOT_OUT_DEST = Path(__file__).resolve().parents[1] / "out" / "baits" / "destinations.yml"
 CONF = yaml.safe_load((Path(__file__).parent / "config.yml").read_text(encoding="utf-8"))
 ADDR = re.compile(r"(\d+\.\d+\.\d+\.\d+)(?::(\d+))?")
 DECOY_SOURCES = {"sshd", "postgresql", "터널", "포트", "관문"}
@@ -262,7 +263,9 @@ class Chains:
 
 
 def post(body):
-    url = CONF.get("sink_url")
+    # AWS: 렌더된 destinations의 notify.collector_url(경보 수신기 Lambda, 비밀값 — 렌더 때 주입) 먼저, 없으면 config.yml(로컬)
+    d = ROOT_OUT_DEST.read_text(encoding="utf-8") if ROOT_OUT_DEST.exists() else ""
+    url = ((yaml.safe_load(d) or {}).get("notify") or {}).get("collector_url") or CONF.get("sink_url")
     if not url:
         return
     try:

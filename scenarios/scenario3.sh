@@ -17,7 +17,7 @@
 # 디코이에 남는 것은 run.sh(또는 이 스크립트 끝)에서 되돌린다 — 디코이를 깨지 않는다.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-LAB="$ROOT/infra/local-vm/lab.sh"
+LAB="${LAB:-$ROOT/infra/local-vm/lab.sh}"   # AWS: LAB=infra/aws/lab.sh
 
 BOTKEY="$(cat <<'K'
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0tESTtESTtESTtESTtESTtESTtESTtESTtESTtbot moabot@rehearsal

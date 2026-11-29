@@ -16,10 +16,10 @@
 # 실행: scenarios/run.sh 1   (상관기를 켜고 돌린 뒤 체인·경보를 판정한다). 직접 돌리려면 먼저 correlate.py watch를 켠다.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-LAB="$ROOT/infra/local-vm/lab.sh"
+LAB="${LAB:-$ROOT/infra/local-vm/lab.sh}"   # AWS: LAB=infra/aws/lab.sh
 CTL="${CTL_PY:-$HOME/.cache/deceptive2-ctl/bin/python}"
 # 투영 디코이 주소는 환경 값에서(코드에 환경 주소 금지)
-STG=$(cd "$ROOT/infra/checks" && "$CTL" -c 'import paths; print(paths.variables()[0]["proj:stg:ip"])')
+STG=$(cd "$ROOT/infra/checks" && "$CTL" -c 'import paths; print(paths.variables()[0].get("proj:stg:ip", ""))')   # 투영이 꺼져 있으면 빈 값 → 그 단계 건너뜀
 
 echo "[시나리오1] web-01 deploy 셸에서 시작 (초기 침투 T1190은 전제 — 재현 안 함)"
 # 한 로그인 세션(auditd ses) 안에서 전부 실행해야 체인이 한 공격자로 묶인다. STG만 넘긴다.
@@ -55,10 +55,12 @@ u=$(grep ^REPORT_DB_URL /srv/app/.env | cut -d= -f2- | sed 's/+psycopg//')
 PGCONNECT_TIMEOUT=6 psql "$u" -c 'select 1' >/dev/null 2>&1 || true   # 미끼 계정 → 디코이 PG 접속 경보(관문 + tar-pit)
 sl 6
 
+if [ -n "$STG" ]; then
 echo "  (투영 디코이도 한 번 건드린다 — Acalvio 목적지 탐지)"
 ssh -n -o BatchMode=yes -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no \
     -o ConnectTimeout=8 "$STG" true >/dev/null 2>&1 || true
 sl 4
+else echo "  (투영 꺼짐 — 투영 단계 건너뜀)"; fi
 echo "  세션 끝"
 SESSION
 echo "[시나리오1] 끝 — 경보·체인은 scenarios/run.sh 가 판정 (out/scenarios/, out/chains/, out/forensics/)"

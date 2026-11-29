@@ -62,6 +62,7 @@ def main():
             dest["notify"][k] = os.environ[e]
     if acc.get("transport") == "ssm" and not dest["notify"].get("farm_webhook_url"):
         dest["notify"]["farm_webhook_url"] = dest["notify"].get("webhook_url")   # AWS 팜도 같은 수신기
+        dest["notify"]["collector_url"] = dest["notify"].get("webhook_url")      # 포렌식·체인 경보도 같은 수신기(로컬은 config.yml sink_url)
     dest["access"] = {k: acc.get(k) for k in ("run", "run_local", "run_decoy", "run_py")}
     dest["access"]["key"] = str(Path(acc["key"]).expanduser()) if acc.get("key") else ""
     dest["access"]["local_hosts"] = [h for h, v in p["hosts"].items() if v.get("connection") == "local"]

@@ -12,7 +12,7 @@
 #   결과: out/baseline/app-01.<타임스탬프>.log (작업별 시작·끝 시각 — 경보 수신기와 맞춰 오탐을 귀속)
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-LAB="$ROOT/infra/local-vm/lab.sh"
+LAB="${LAB:-$ROOT/infra/local-vm/lab.sh}"   # AWS: LAB=infra/aws/lab.sh
 MULT="${1:-1}"
 HEAVY="${BASELINE_HEAVY:-0}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
@@ -54,7 +54,7 @@ if [ "$HEAVY" = 1 ]; then
   # A9 ClamAV 전체 검사: 파일 내용 전부(오탐원 T6) — 메모리/시간 큼(11/22 OOM 주의, lab.sh 에서 디코이 검사용 2GB)
   run_task A9-clamscan "$(n 1)" root 'command -v clamscan >/dev/null && clamscan -r --infected /home /etc /srv /opt 2>&1 | tail -3 || echo "(clamav 없음)"'
   # A10 내부망 점검 nmap: 디코이 포트도 두드림 → 디코이 DB/sshd 경보 오탐 예상
-  run_task A10-nmap "$(n 1)" root 'command -v nmap >/dev/null && nmap -sV --top-ports 50 10.0.20.0/24 2>&1 | tail -5 || echo "(nmap 없음)"'
+  run_task A10-nmap "$(n 1)" root 'command -v nmap >/dev/null && nmap -sV --top-ports 50 '"${SCAN_CIDR:-10.0.20.0/24}"' 2>&1 | tail -5 || echo "(nmap 없음)"'
 else
   mark "A9-clamscan·A10-nmap 생략 (BASELINE_HEAVY=1 로 켠다)"
 fi
