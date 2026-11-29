@@ -152,7 +152,7 @@ def plan_projection(r, ctxs):
     company = inventory().get("company", [])
     cx = {h: c for h, c in ctxs.items() if h in company}
     act = [p for p in r["placements"].values() if p["type"] == "projection" and p["status"] in ("active", "pending", "paused")]
-    taken = [v["ip"] for v in d.values() if isinstance(v, dict) and "ip" in v] + [p["anchor"]["addr"].split("/")[0] for p in act]
+    taken = [v["ip"] for v in d.values() if isinstance(v, dict) and v.get("ip")] + [p["anchor"]["addr"].split("/")[0] for p in act]
     names = [p["anchor"]["name"] for p in act] + [k for k in d if isinstance(d[k], dict)]
     lan = ipaddress.ip_network(d.get("lan_cidr", "10.0.0.0/16"))
     out = []

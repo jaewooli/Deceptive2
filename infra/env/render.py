@@ -3,6 +3,7 @@
   python3 infra/env/render.py local
 레지스트리(out/baits/registry.json, 미끼 실제 값)는 건드리지 않는다. 디코이 호스트 키는 기존 값을 유지(없으면 서버에서 읽음).
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -22,7 +23,10 @@ def main():
         if v.get("connection") == "local":
             hv = {"ansible_connection": "local", "ansible_python_interpreter": "/usr/bin/python3"}
         elif acc.get("transport") == "ssm":
-            hv = {"ansible_connection": "aws_ssm", "ansible_host": v.get("instance_id")}
+            # SSH over SSM(infra/aws/proxy.sh) — aws_ssm 연결은 S3 버킷을 거쳐 파일을 옮기고 서버에 남김(11/29)
+            hv = {"ansible_host": v.get("instance_id"),
+                  "ansible_ssh_common_args": f"-o ProxyCommand='{ROOT}/infra/aws/proxy.sh %h %r' "
+                                             "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"}
         else:
             hv = {"ansible_host": "127.0.0.1", "ansible_port": v["port"]}
         groups.setdefault(v["group"], {"hosts": {}})["hosts"][h] = hv
@@ -39,8 +43,9 @@ def main():
     for h, v in p["hosts"].items():
         if v["group"] == "decoys":
             key = (old.get(h) or {}).get("host_key")
-            if not key and v.get("port"):
-                key = subprocess.run([str(ROOT / "infra/local-vm/lab.sh"), "ssh", h, "cat /etc/ssh/ssh_host_ed25519_key.pub"],
+            if not key and (v.get("port") or v.get("instance_id")):
+                via = [str(ROOT / "infra/aws/ssh.sh"), h] if acc.get("transport") == "ssm" else [str(ROOT / "infra/local-vm/lab.sh"), "ssh", h]
+                key = subprocess.run(via + ["cat /etc/ssh/ssh_host_ed25519_key.pub"],
                                      capture_output=True, text=True).stdout.split()[:2]
                 key = " ".join(key)
             dest[h] = {"ip": v["ip"], "host_key": key}
@@ -50,7 +55,13 @@ def main():
                     "guest": f["guest"]}
     sensor = next(h for h, v in p["hosts"].items() if v["group"] == "sensors")
     dest["sensor"] = {"host": sensor, "nics": {seg: s["sensor_nics"] for seg, s in p["segments"].items()}}
-    dest["notify"] = p.get("notify", {})
+    dest["notify"] = dict(p.get("notify") or {})
+    # 비밀값(웹훅 URL)은 프로필(커밋됨)에 안 두고 렌더 때 환경변수로(out/은 커밋 안 함 — 레지스트리와 같은 취급)
+    for k, e in (("webhook_url", "NOTIFY_WEBHOOK_URL"), ("farm_webhook_url", "NOTIFY_FARM_WEBHOOK_URL")):
+        if os.environ.get(e):
+            dest["notify"][k] = os.environ[e]
+    if acc.get("transport") == "ssm" and not dest["notify"].get("farm_webhook_url"):
+        dest["notify"]["farm_webhook_url"] = dest["notify"].get("webhook_url")   # AWS 팜도 같은 수신기
     dest["access"] = {k: acc.get(k) for k in ("run", "run_local", "run_decoy", "run_py")}
     dest["access"]["key"] = str(Path(acc["key"]).expanduser()) if acc.get("key") else ""
     dest["access"]["local_hosts"] = [h for h, v in p["hosts"].items() if v.get("connection") == "local"]

@@ -61,3 +61,13 @@ output "backup_legacy_arn" {
 output "legacy_key_rule" {
   value = module.cloudtrail.rule_name
 }
+
+output "alert_webhook_url" {
+  description = "경보 수신기 URL(토큰 포함, 비밀값) — terraform output -raw alert_webhook_url → 배포 때 moa-notify에 주입"
+  value       = module.alerts.webhook_url
+  sensitive   = true
+}
+
+output "alert_log_group" {
+  value = module.alerts.log_group
+}

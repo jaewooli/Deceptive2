@@ -12,6 +12,10 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3.6" # 버킷 이름 난수 6자리(moayeyak-db-backup-<난수6>, CLAUDE.md 이름 규칙)
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7" # 경보 수신기 Lambda 묶음(11/29)
+    }
   }
 
   # state 는 로컬 (S3/DynamoDB 백엔드 없음, .gitignore 로 커밋 금지).

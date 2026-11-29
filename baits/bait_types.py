@@ -6,6 +6,9 @@
   ops(anchor, ident, dest)  -> Ansible이 적용할 작업 목록(apply.yml). 회수는 같은 작업의 state=absent
 목적지(dest): 미끼가 가리키는 디코이 주소(destinations.yml, 커밋 안 함)
 """
+import json
+import os
+from pathlib import Path
 import random
 import re
 import secrets
@@ -178,7 +181,14 @@ class AwsProfile:
                 if u["cron_uses_aws"]]  # 이미 backup-legacy가 있으면 내 미끼 자리
 
     def new_ident(self, a, used):
-        # 로컬: 형식만 맞춘 값. AWS(11/28): IAM 사용자 backup-legacy의 실제 액세스 키(권한 없음)로 교체
+        # AWS: IAM 사용자 backup-legacy의 실제 액세스 키(권한 없음) — `aws iam create-access-key` 출력(JSON)을 저장소 밖 파일로,
+        # 경로는 환경변수 BACKUP_LEGACY_KEY_FILE(11/29). 사용하면 CloudTrail → EventBridge가 잡는다(T6 2차 탐지)
+        kf = os.environ.get("BACKUP_LEGACY_KEY_FILE")
+        if kf:
+            k = json.loads(Path(kf).expanduser().read_text())["AccessKey"]
+            if k["AccessKeyId"] not in used:
+                return {"kind": "aws_key", "value": k["AccessKeyId"], "secret": k["SecretAccessKey"]}
+        # 로컬: 형식만 맞춘 값
         kid = "AKIA" + "".join(random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567") for _ in range(16))
         return {"kind": "aws_key", "value": kid, "secret": secrets.token_urlsafe(30)[:40], "placeholder": True}
 

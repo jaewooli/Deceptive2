@@ -72,8 +72,14 @@ module "cloudtrail" {
   project        = var.project
   suffix         = module.storage.suffix
   watch_user     = module.iam_backup.backup_legacy_name
-  enable_webhook = nonsensitive(var.alert_webhook_url != null) # count에 민감값을 못 쓰므로 "있나/없나"만 꺼냄
-  webhook_url    = var.alert_webhook_url
+  enable_webhook = true # 경보 수신기(alerts)가 늘 있음 — alert_webhook_url을 주면 그쪽(예: Discord)으로
+  webhook_url    = coalesce(var.alert_webhook_url, module.alerts.webhook_url)
+}
+
+# 경보 수신기(11/29): 서버 moa-notify·EventBridge 웹훅 → Lambda 함수 URL → CloudWatch Logs → 관리 쪽 infra/aws/alerts_pull.py
+module "alerts" {
+  source  = "./modules/alerts"
+  project = var.project
 }
 
 # ---------------------------------------------------------------- 회사 서버 3대(같은 모양 — 디코이만 다르면 단서)

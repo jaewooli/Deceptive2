@@ -6,26 +6,28 @@ segments:
   10.0.2.0/24: {name: internal, gw: 10.0.2.1, sensor_nics: [~]}
 access:
   user: ubuntu
-  transport: ssm               # SSM Session Manager(관리 SSH 없음)
-  run: ~                       # 11/28: SSM Run Command 래퍼(표준입력 스크립트를 root로)
+  key: ~/.config/deceptive2-aws/id_ed25519   # 관리 키(저장소 밖) — 서버엔 연결마다 Instance Connect로 60초만
+  transport: ssm               # SSM Session Manager 위 SSH(인바운드 22 없음)
+  # SSH over SSM(infra/aws/ssh.sh) — Run Command는 스크립트를 서버 orchestration 폴더에 남겨서 안 씀(11/29)
+  run: "{root}/infra/aws/ssh.sh {host} 'sudo sh -s'"
   run_local: ~
-  run_py: ~                    # 11/29: 출발지 포렌식 — SSM Run Command(AWS-RunShellScript)로 수집기 실행
+  run_py: "{root}/infra/aws/ssh.sh {host} 'sudo python3 -'"   # 출발지 포렌식 수집기(표준입력, tty 없음)
   run_decoy: ~                 # 투영 디코이 안쪽: 회사 서버에 SSM으로 들어가 그 서버에서 디코이로 ssh
 hosts:
-  web-01: {group: company, instance_id: ~}
-  app-01: {group: company, instance_id: ~}
-  db-backup-01: {group: decoys, instance_id: ~, ip: ~}
-  sensor: {group: sensors, instance_id: ~}
+  web-01: {group: company, instance_id: i-051a2117b3ab3c645}
+  app-01: {group: company, instance_id: i-06e938a684bf5b308}
+  db-backup-01: {group: decoys, instance_id: i-053c3301187e340ef, ip: 10.0.2.225}
+  sensor: {group: sensors, instance_id: i-086091f4ca6caf30d}
   farm: {group: farms, instance_id: ~}
 notify:
-  webhook_url: ~               # 실제 웹훅(Discord/Slack) — 비밀값이라 배포 때 주입, 저장소엔 안 둠
+  webhook_url: ~               # 경보 수신기 Lambda URL(토큰 포함, 비밀값) — render 때 NOTIFY_WEBHOOK_URL로 주입(terraform output -raw alert_webhook_url)
   farm_webhook_url: ~
-  format: discord
+  format: json                 # 로컬과 같게 — 상관기(forensics/)가 json 본문을 읽음
 
 farm:
   tunnel_endpoint: ~           # 팜 서브넷(10.0.3.0/24) 주소
   persist: true                # 재부팅 뒤 자동으로 살아나야 함
-  instance_type: ~             # metal 또는 중첩 지원(C8i·M8i·R8i + NestedVirtualization=enabled) — 서울 리전 확인 후(local-aws-parity 3절)
+  instance_type: m8i.large             # metal 또는 중첩 지원(C8i·M8i·R8i + NestedVirtualization=enabled) — 서울 리전 확인 후(local-aws-parity 3절)
   guest:
     cpus: 2
     disk_gb: 8                 # EC2 기본 루트 볼륨
@@ -35,6 +37,6 @@ farm:
     mirror_intercept: "*:80"   # 디코이에 프록시 파일이 없음 → 80을 투명하게 미러로
     hw: aws                    # EC2처럼(DMI·NVMe·IMDS) — 미구현
     cwagent_mode: ec2
-    dns: ~                     # VPC 리졸버(10.0.0.2)
+    dns: 10.0.0.2                     # VPC 리졸버(10.0.0.2)
     apt_proxy: ""
     build_redirect: []
