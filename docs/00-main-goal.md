@@ -28,6 +28,6 @@
 - 기능 1~4마다 학습 로그 1건 이상
 
 세부 일정과 진행 상황: `docs/plan-wbs.md`
-인프라 설계: `docs/02-infra-design.md`
+인프라 설계: `docs/02-infra-design.md` · 지금 구성 그림: `docs/architecture.svg`
 학습 로그: `docs/04-learning-log.md`
 출발점 보고서: https://deceptive.ddyoru.cloud/analysis/

@@ -309,4 +309,6 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 - **로컬로 돌아옴**: `out/baits` = 로컬 레지스트리, `out/baits.aws-2026-12-01` = AWS 것. 수신기 = 로컬 원자료. 랩·팜 켜져 있음(끌 때 `infra/local-vm/farm-host.sh down` → `infra/local-vm/lab.sh down all`)
 - **Deflect**: 스위치 `deflect`(engine feature), 서버 쪽은 moa-notify ports 감시 `forward_closed`(중립 이름 — 서버 코드·설정에 벤더 이름·"디코이" 금지, 정적 검사가 잡음), 격리는 환경 프로필 `response.method`(local deflect / aws security_group). 로컬 세 서버 moa-notify = 저장소 코드
 - **다음**: 12/3~4 보고서(학습 로그·fp-analysis·06 문서가 원재료). Deflect AWS 검증은 안 함(AWS 다시 안 올림 — 사용자)
+- **12/2 다음 작업 = 공개 노출 실험 시작**(사용자: "실험 자체는 내일부터") — AWS 재구축(25절 순서) → 노출 전 체크리스트(plan-wbs 5절: web-01 아웃바운드 제한·스냅숏·위생 재점검·중단 스위치) → 보안 그룹 개방. 끝나면 AWS 내림(메모리 규칙)
+- 지금 아키텍처 그림: `docs/architecture.svg`(원본) · `docs/architecture.png`
 

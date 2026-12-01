@@ -1,0 +1,316 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1150" width="1700" height="1150" font-family="'Noto Sans KR','Malgun Gothic','NanumGothic','Apple SD Gothic Neo',sans-serif">
+  <title>Deceptive-2 아키텍처 (12/2 기준)</title>
+  <defs>
+    <marker id="aRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker>
+    <marker id="aOrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e65100"/></marker>
+    <marker id="aBlu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1565c0"/></marker>
+    <marker id="aGrn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/></marker>
+    <marker id="aGry" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#616161"/></marker>
+    <style>
+      .t{font-size:13px;fill:#212121}
+      .s{font-size:11.5px;fill:#424242}
+      .x{font-size:10.5px;fill:#616161}
+      .h{font-size:15px;font-weight:700;fill:#212121}
+      .zone{font-size:13px;font-weight:700}
+      .company{fill:#ffffff;stroke:#37474f;stroke-width:1.6}
+      .decoy{fill:#fff3e0;stroke:#e65100;stroke-width:1.8}
+      .deco{fill:#fff8e1;stroke:#ef6c00;stroke-width:1.4;stroke-dasharray:5 3}
+      .svc{fill:#e3f2fd;stroke:#1565c0;stroke-width:1.3}
+      .mgmt{fill:#f1f8e9;stroke:#558b2f;stroke-width:1.3}
+      .red{stroke:#c62828;stroke-width:2;fill:none}
+      .org{stroke:#e65100;stroke-width:2;fill:none}
+      .blu{stroke:#1565c0;stroke-width:1.8;fill:none}
+      .grn{stroke:#2e7d32;stroke-width:1.8;fill:none}
+      .gry{stroke:#616161;stroke-width:1.5;fill:none}
+      .dash{stroke-dasharray:6 4}
+    </style>
+  </defs>
+  <rect width="1700" height="1150" fill="#fafafa"/>
+  <text x="20" y="34" class="h" style="font-size:20px">Deceptive-2 — 가상 회사 '모아예약' + 디셉션 구성 (2026-12-02 기준)</text>
+  <text x="20" y="56" class="s">AWS는 12/1 전체 검증 뒤 내림(자원 0) · 같은 구조의 축소판이 로컬 랩(QEMU/KVM 랩 VM + WSL2 팜)에서 돎 · Attivo Deflect는 로컬에서만 검증</text>
+
+  <!-- 바깥 -->
+  <rect x="20" y="120" width="170" height="96" rx="8" fill="#ffebee" stroke="#c62828" stroke-width="1.6"/>
+  <text x="105" y="146" text-anchor="middle" class="t" font-weight="700">공격자(인터넷)</text>
+  <text x="105" y="166" text-anchor="middle" class="x">초기 침투(T1190)는 전제</text>
+  <text x="105" y="182" text-anchor="middle" class="x">공개 노출 실험: 다음 작업부터</text>
+  <text x="105" y="198" text-anchor="middle" class="x">(web-01 80/443 개방)</text>
+  <rect x="20" y="250" width="170" height="60" rx="8" fill="#eceff1" stroke="#616161"/>
+  <text x="105" y="275" text-anchor="middle" class="t" font-weight="700">관리자 공인 IP</text>
+  <text x="105" y="294" text-anchor="middle" class="x">web-01 80/443만 허용</text>
+
+  <!-- 범례 -->
+  <g transform="translate(20,860)">
+    <rect width="175" height="250" rx="8" fill="#ffffff" stroke="#bdbdbd"/>
+    <text x="12" y="24" class="t" font-weight="700">범례</text>
+    <line x1="12" y1="46" x2="52" y2="46" class="red" marker-end="url(#aRed)"/><text x="60" y="50" class="x">공격 경로(시나리오 1)</text>
+    <line x1="12" y1="72" x2="52" y2="72" class="org" marker-end="url(#aOrg)"/><text x="60" y="76" class="x">디셉션 중계(트랩·투영)</text>
+    <line x1="12" y1="98" x2="52" y2="98" class="blu" marker-end="url(#aBlu)"/><text x="60" y="102" class="x">경보</text>
+    <line x1="12" y1="124" x2="52" y2="124" class="grn" marker-end="url(#aGrn)"/><text x="60" y="128" class="x">정상 업무(백업)</text>
+    <line x1="12" y1="150" x2="52" y2="150" class="gry dash" marker-end="url(#aGry)"/><text x="60" y="154" class="x">관리(SSM 위 SSH)</text>
+    <rect x="12" y="168" width="34" height="18" class="company"/><text x="54" y="181" class="x">회사 서버(진짜)</text>
+    <rect x="12" y="194" width="34" height="18" class="decoy"/><text x="54" y="207" class="x">디코이(실제 OS)</text>
+    <rect x="12" y="220" width="34" height="18" class="deco"/><text x="54" y="233" class="x">투영 주소(센서 ENI)</text>
+  </g>
+
+  <!-- AWS 리전 -->
+  <rect x="210" y="80" width="1045" height="1050" rx="12" fill="#ffffff" stroke="#ff9800" stroke-width="2"/>
+  <text x="228" y="104" class="zone" fill="#e65100">AWS 서울 ap-northeast-2 · Paid · Budgets $10/$20 · CloudTrail 단일 리전</text>
+  <rect x="228" y="116" width="775" height="1000" rx="10" fill="#f5f9ff" stroke="#1976d2" stroke-width="1.5"/>
+  <text x="244" y="138" class="zone" fill="#1565c0">VPC 10.0.0.0/16 · NAT 게이트웨이 없음(공인 IPv4 + 인바운드 차단 SG) · S3 게이트웨이 엔드포인트</text>
+
+  <!-- public -->
+  <rect x="246" y="150" width="740" height="245" rx="8" fill="#eef5ff" stroke="#90caf9"/>
+  <text x="258" y="170" class="zone" fill="#1565c0">public 10.0.1.0/24</text>
+  <rect x="262" y="180" width="390" height="205" rx="8" class="company"/>
+  <text x="276" y="202" class="h">web-01 · 모아예약 웹</text>
+  <text x="276" y="221" class="s">nginx → gunicorn → Flask(deploy) · 의도적 취약점 1개(영수증 PDF)</text>
+  <text x="276" y="243" class="t" font-weight="700">미끼(엔진이 맥락으로 배치 — Illusive)</text>
+  <text x="286" y="262" class="s">T1 .env REPORT_DB_URL(report_ro) · cache_hint → app-01:6379</text>
+  <text x="286" y="279" class="s">T2 ~deploy/.ssh/config + 미끼 키 A · T3 .bash_history</text>
+  <text x="286" y="296" class="s">T4 ssh-agent 미끼 키 B · T5 report-sync 환경(sync_svc)</text>
+  <text x="286" y="313" class="s">   + 핸드셰이크만 한 연결(Attivo 연결 테이블)</text>
+  <text x="276" y="335" class="t" font-weight="700">탐지</text>
+  <text x="286" y="353" class="s">auditd(공통 규칙) + moa-notify · 트랩 8080 → wg0</text>
+  <text x="286" y="370" class="s">Deflect: 닫힌 TCP 포트 전부 → wg0(로컬 검증)</text>
+
+  <rect x="690" y="180" width="282" height="95" rx="8" class="deco"/>
+  <text x="704" y="202" class="h">stg-01 10.0.1.51</text>
+  <text x="704" y="221" class="s">투영 디코이(Acalvio) — 옛 스테이징</text>
+  <text x="704" y="238" class="s">주소 = 센서의 투영 ENI(ens6)</text>
+  <text x="704" y="255" class="x">실체는 팜의 VM ↓</text>
+
+  <!-- internal -->
+  <rect x="246" y="410" width="740" height="320" rx="8" fill="#eef5ff" stroke="#90caf9"/>
+  <text x="258" y="430" class="zone" fill="#1565c0">internal 10.0.2.0/24</text>
+  <rect x="262" y="440" width="250" height="280" rx="8" class="company"/>
+  <text x="276" y="462" class="h">app-01 · 내부 업무</text>
+  <text x="276" y="481" class="s">운영 PostgreSQL 16(log_connections)</text>
+  <text x="276" y="498" class="s">postgres cron: pg_dump → S3</text>
+  <text x="276" y="515" class="s">  (IAM 역할 backup-writer)</text>
+  <text x="276" y="537" class="t" font-weight="700">미끼</text>
+  <text x="286" y="555" class="s">T6 ~postgres/.aws/credentials</text>
+  <text x="286" y="572" class="s">  [backup-legacy] — 권한 0 IAM 키</text>
+  <text x="276" y="594" class="t" font-weight="700">탐지</text>
+  <text x="286" y="612" class="s">auditd + moa-notify(같은 세트)</text>
+  <text x="286" y="629" class="s">트랩 6379 → wg0 → 팜</text>
+  <text x="286" y="646" class="s">Deflect(닫힌 포트, 로컬)</text>
+  <text x="286" y="663" class="s">내부망 점검 nmap(관리자 정상 작업)</text>
+  <text x="276" y="700" class="x">공통: SSM·CloudWatch 에이전트, ClamAV 03:17</text>
+
+  <rect x="528" y="440" width="236" height="280" rx="8" class="decoy"/>
+  <text x="542" y="462" class="h">db-backup-01 · 디코이</text>
+  <text x="542" y="481" class="s">S3 전환 뒤 정리 안 된 옛 백업 서버</text>
+  <text x="542" y="498" class="s">실제 Ubuntu · 2025-09에 사용 멈춤</text>
+  <text x="542" y="520" class="t" font-weight="700">목적지 탐지</text>
+  <text x="552" y="538" class="s">sshd: 미끼 키 A·B 지문 → 경보</text>
+  <text x="552" y="555" class="s">PG16 + 페이로드 관문(5432)</text>
+  <text x="552" y="572" class="s">  미끼 DB 계정은 없음(실패=경보)</text>
+  <text x="552" y="589" class="s">로그인 세션 명령·파일 기록</text>
+  <text x="552" y="606" class="s">  (Attivo engagement)</text>
+  <text x="542" y="628" class="t" font-weight="700">감시 흔적 = app-01과 같음</text>
+  <text x="552" y="646" class="s">(디코이 전용 흔적 0, 변경 A)</text>
+  <text x="542" y="700" class="x">Deflect 격리 때 아웃바운드가 닿는 곳</text>
+
+  <rect x="780" y="440" width="192" height="168" rx="8" fill="#ede7f6" stroke="#5e35b1" stroke-width="1.5"/>
+  <text x="794" y="462" class="h">sensor · 투영 센서</text>
+  <text x="794" y="481" class="s">ens5 관리(서비스 없음)</text>
+  <text x="794" y="498" class="s">ens6 = 10.0.1.51(stg)</text>
+  <text x="794" y="515" class="s">ens7 = 10.0.2.94(dev)</text>
+  <text x="794" y="537" class="s">투영 주소로 온 패킷을</text>
+  <text x="794" y="554" class="s">출발지 그대로 WireGuard</text>
+  <text x="794" y="571" class="s">relay로 팜에(NAT 없음)</text>
+  <text x="794" y="593" class="x">TTL·MTU 보정(9001)</text>
+
+  <rect x="780" y="622" width="192" height="98" rx="8" class="deco"/>
+  <text x="794" y="644" class="h">dev-01 10.0.2.94</text>
+  <text x="794" y="663" class="s">투영 디코이 — 옛 개발 서버</text>
+  <text x="794" y="680" class="s">주소 = 센서 ens7</text>
+  <text x="794" y="697" class="x">실체는 팜의 VM ↓</text>
+
+  <!-- farm -->
+  <rect x="246" y="745" width="740" height="355" rx="8" fill="#fff8f0" stroke="#ffcc80"/>
+  <text x="258" y="765" class="zone" fill="#e65100">farm 10.0.3.0/24 — 회사 망에서 안 보임(WireGuard만)</text>
+  <rect x="262" y="775" width="710" height="315" rx="8" fill="#ffffff" stroke="#e65100" stroke-width="1.6"/>
+  <text x="276" y="797" class="h">farm · m8i.large(중첩 가상화 KVM) — 로컬은 WSL2 자신</text>
+
+  <rect x="278" y="810" width="190" height="122" rx="7" class="decoy"/>
+  <text x="290" y="830" class="t" font-weight="700">VM stg-01(KVM)</text>
+  <text x="290" y="848" class="x">이웃과 같은 AMI 루트 디스크</text>
+  <text x="290" y="864" class="x">i440fx·DMI Amazon EC2/t3.small</text>
+  <text x="290" y="880" class="x">CPU 8259CL·NVMe·ens5·UEFI</text>
+  <text x="290" y="896" class="x">nginx·PG·git(역할 스크립트)</text>
+  <text x="290" y="916" class="x">detect-virt amazon · cloud-id aws</text>
+
+  <rect x="480" y="810" width="190" height="122" rx="7" class="decoy"/>
+  <text x="492" y="830" class="t" font-weight="700">VM dev-01(KVM)</text>
+  <text x="492" y="848" class="x">같은 EC2 모양 · MemTotal 1905MB</text>
+  <text x="492" y="864" class="x">개발자 계정 jihoon·seoyeon</text>
+  <text x="492" y="880" class="x">stg를 가리키는 git remote</text>
+  <text x="492" y="896" class="x">한계: NVMe 모델·PCI ID·virtio_net</text>
+  <text x="492" y="916" class="x">SSM·CW 에이전트 등록 실패</text>
+
+  <rect x="684" y="810" width="140" height="58" rx="7" class="svc"/>
+  <text x="694" y="830" class="t" font-weight="700">meta.py</text>
+  <text x="694" y="847" class="x">IMDSv2 흉내(EC2ws)</text>
+  <text x="694" y="861" class="x">+ VPC DHCP(.1·9001)</text>
+  <rect x="684" y="874" width="140" height="58" rx="7" class="svc"/>
+  <text x="694" y="894" class="t" font-weight="700">mirror.py</text>
+  <text x="694" y="911" class="x">시점 고정 apt 스냅숏</text>
+  <text x="694" y="925" class="x">(이웃과 같은 패치)</text>
+
+  <rect x="836" y="810" width="126" height="58" rx="7" class="decoy"/>
+  <text x="846" y="830" class="t" font-weight="700">trap-web-01</text>
+  <text x="846" y="847" class="x">nspawn · nginx 8080</text>
+  <text x="846" y="861" class="x">주소 = web-01</text>
+  <rect x="836" y="874" width="126" height="58" rx="7" class="decoy"/>
+  <text x="846" y="894" class="t" font-weight="700">trap-app-01</text>
+  <text x="846" y="911" class="x">nspawn · redis 6379</text>
+  <text x="846" y="925" class="x">주소 = app-01</text>
+
+  <rect x="278" y="948" width="684" height="130" rx="7" fill="#fff3e0" stroke="#ffb74d"/>
+  <text x="290" y="968" class="t" font-weight="700">터널·감시(팜 쪽)</text>
+  <text x="300" y="988" class="s">relay(센서 ↔ 팜) · edh1·edh2(web-01·app-01 ↔ 트랩 컨테이너) — 응답은 터널로만, 없으면 버림(fail-closed)</text>
+  <text x="300" y="1006" class="s">relay-notify: 투영 새 연결 경보 · 디코이 디스크를 밖에서 읽어 세션 기록 + ve-* pcap(engagement, 디코이 안 흔적 0)</text>
+  <text x="300" y="1024" class="s">tar-pit: 투영 디코이 SYN+ACK 2초 지연(Illusive — 출발지 포렌식 시간 벌기)</text>
+  <text x="300" y="1042" class="s">Deflect: 운영 서버의 닫힌 포트 → 같은 edh 터널 → 트랩 컨테이너(서비스 있으면 응답, 없으면 닫힘)</text>
+  <text x="300" y="1060" class="x">nspawn --timezone=off · networkd 외래 규칙 보존(12/1 EC2에서 찾은 결함)</text>
+
+  <!-- AWS 서비스 -->
+  <rect x="1022" y="150" width="215" height="62" rx="7" class="svc"/>
+  <text x="1034" y="171" class="t" font-weight="700">S3 백업 버킷</text>
+  <text x="1034" y="189" class="x">moayeyak-db-backup-xxxxxx</text>
+  <text x="1034" y="203" class="x">30일 만료 · app-01이 씀</text>
+  <rect x="1022" y="224" width="215" height="54" rx="7" class="svc"/>
+  <text x="1034" y="245" class="t" font-weight="700">S3 운영 버킷</text>
+  <text x="1034" y="263" class="x">미끼 레지스트리(버전 관리)</text>
+  <rect x="1022" y="290" width="215" height="76" rx="7" class="svc"/>
+  <text x="1034" y="311" class="t" font-weight="700">IAM</text>
+  <text x="1034" y="329" class="x">backup-writer 역할(app-01)</text>
+  <text x="1034" y="345" class="x">backup-legacy 사용자: 권한 0</text>
+  <text x="1034" y="359" class="x">  장기 키 = T6 미끼(TF 밖)</text>
+  <rect x="1022" y="400" width="215" height="88" rx="7" class="svc"/>
+  <text x="1034" y="421" class="t" font-weight="700">CloudTrail → EventBridge</text>
+  <text x="1034" y="439" class="x">읽기 전용 호출 포함(STS·S3)</text>
+  <text x="1034" y="455" class="x">backup-legacy 키 사용 → 3~5초</text>
+  <text x="1034" y="471" class="x">STS=공인 IP, S3=사설 IP(엔드포인트)</text>
+  <rect x="1022" y="512" width="215" height="70" rx="7" class="svc"/>
+  <text x="1034" y="533" class="t" font-weight="700">Lambda 경보 수신기</text>
+  <text x="1034" y="551" class="x">함수 URL(토큰 경로 — 비밀값)</text>
+  <text x="1034" y="567" class="x">서버 → 수신 중앙값 0.49초</text>
+  <rect x="1022" y="604" width="215" height="54" rx="7" class="svc"/>
+  <text x="1034" y="625" class="t" font-weight="700">CloudWatch Logs</text>
+  <text x="1034" y="643" class="x">경보 · 감사·auth·PG 원본</text>
+  <rect x="1022" y="690" width="215" height="88" rx="7" class="svc"/>
+  <text x="1034" y="711" class="t" font-weight="700">SSM Session Manager</text>
+  <text x="1034" y="729" class="x">관리 접속 = SSM 위 SSH</text>
+  <text x="1034" y="745" class="x">+ Instance Connect 60초 키</text>
+  <text x="1034" y="761" class="x">인바운드 22 없음</text>
+  <rect x="1022" y="800" width="215" height="88" rx="7" fill="#ffebee" stroke="#c62828"/>
+  <text x="1034" y="821" class="t" font-weight="700">차단 모드 격리 SG</text>
+  <text x="1034" y="839" class="x">ir-flush(0.0.0.0/0 — 추적 해제)</text>
+  <text x="1034" y="855" class="x">→ ir-isolation(규칙 없음)</text>
+  <text x="1034" y="871" class="x">평소엔 아무 데도 안 붙음</text>
+
+  <!-- 관리 쪽 -->
+  <rect x="1275" y="80" width="410" height="1050" rx="12" fill="#ffffff" stroke="#558b2f" stroke-width="2"/>
+  <text x="1291" y="104" class="zone" fill="#33691e">관리 쪽(내 PC · WSL) — 서버에 안 올라감</text>
+  <rect x="1291" y="118" width="378" height="50" rx="7" class="mgmt"/>
+  <text x="1303" y="138" class="t" font-weight="700">alerts_pull.py</text>
+  <text x="1303" y="156" class="x">CloudWatch Logs → webhook.jsonl(로컬은 webhook_sink.py)</text>
+  <rect x="1291" y="180" width="378" height="62" rx="7" class="mgmt"/>
+  <text x="1303" y="200" class="t" font-weight="700">suppress.yml(S1~S6)</text>
+  <text x="1303" y="218" class="x">기준선 오탐 억제 — 백업 cron·clamscan·홈 백업·점검 nmap·</text>
+  <text x="1303" y="232" class="x">PG 재시작·SSM 관리 접속. 원자료는 안 바꿈</text>
+  <rect x="1291" y="254" width="378" height="62" rx="7" class="mgmt"/>
+  <text x="1303" y="274" class="t" font-weight="700">chain.py — 침투 체인 상관분석</text>
+  <text x="1303" y="292" class="x">열쇠 = 출발 서버 + 로그인 세션. 미끼 ID → 털린 위치</text>
+  <text x="1303" y="306" class="x">→ 디코이 접촉 → 계정 → 이후 행동</text>
+  <rect x="1291" y="328" width="378" height="62" rx="7" class="mgmt"/>
+  <text x="1303" y="348" class="t" font-weight="700">correlate.py — 출발지 포렌식(Illusive)</text>
+  <text x="1303" y="366" class="x">경보 → 출발 서버에 표준입력 수집기 → 접속 프로세스 P</text>
+  <text x="1303" y="380" class="x">특정·스냅숏·활동 추적(0.2~0.8초, 연결 재사용)</text>
+  <rect x="1291" y="402" width="378" height="76" rx="7" class="mgmt"/>
+  <text x="1303" y="422" class="t" font-weight="700">respond.py — 차단 모드(Zscaler 자동 격리)</text>
+  <text x="1303" y="440" class="x">대상 = 미끼 값의 사용만(기준선 오탐 0 유형) · 기본 탐지 모드</text>
+  <text x="1303" y="454" class="x">AWS: SG 격리(판정→격리 8.4초) · 로컬: Deflect 격리</text>
+  <text x="1303" y="468" class="x">(새 아웃바운드 → 디코이, 수신기·팜 제외)</text>
+  <rect x="1291" y="490" width="378" height="76" rx="7" class="mgmt"/>
+  <text x="1303" y="510" class="t" font-weight="700">baits/engine.py — 미끼 엔진</text>
+  <text x="1303" y="528" class="x">맥락 수집 → 배치 규칙 → Ansible로 apply·verify·rotate·recall</text>
+  <text x="1303" y="542" class="x">블렌딩(투영 주소·이름·패치 시점) · 레지스트리 · 기술 스위치</text>
+  <text x="1303" y="556" class="x">breadcrumbs·trap·conntable·projection·engagement·forensics·deflect</text>
+  <rect x="1291" y="578" width="378" height="50" rx="7" class="mgmt"/>
+  <text x="1303" y="598" class="t" font-weight="700">exposure.py — 노출 제거(Illusive ASM)</text>
+  <text x="1303" y="616" class="x">실제 남은 자격증명 자동 탐색 · 미끼와 값 단위 구분</text>
+  <rect x="1291" y="640" width="378" height="76" rx="7" class="mgmt"/>
+  <text x="1303" y="660" class="t" font-weight="700">검증</text>
+  <text x="1303" y="678" class="x">infra/checks: 경로·공격자 시점·안쪽·랩·스위치·탐지(detect.py)</text>
+  <text x="1303" y="692" class="x">validation: 진정성 검증 세트(역할별, 대조군 web-01)</text>
+  <text x="1303" y="706" class="x">scenarios: 시나리오 1~4 · 기준선 · 오탐 재실행</text>
+  <rect x="1291" y="728" width="378" height="62" rx="7" class="mgmt"/>
+  <text x="1303" y="748" class="t" font-weight="700">Terraform · provision.sh · env 프로필</text>
+  <text x="1303" y="766" class="x">infra/env/{local,aws}.yml 한 곳에 환경 차이 → render.py</text>
+  <text x="1303" y="780" class="x">비밀값은 저장소 밖(~/.config/deceptive2-aws)</text>
+
+  <rect x="1291" y="808" width="378" height="306" rx="7" fill="#fafafa" stroke="#9e9e9e" stroke-dasharray="5 3"/>
+  <text x="1303" y="830" class="t" font-weight="700">로컬 랩(같은 구조의 축소판)</text>
+  <text x="1303" y="852" class="s">QEMU/KVM 랩 VM: router · web-01 10.0.21.11 ·</text>
+  <text x="1303" y="870" class="s">app-01 10.0.20.10 · db-backup-01 10.0.20.15 · sensor</text>
+  <text x="1303" y="888" class="s">팜 = WSL2 자신(KVM 디코이 VM stg-01·dev-01,</text>
+  <text x="1303" y="906" class="s">nspawn 트랩) · 경보 = webhook_sink.py(:9099)</text>
+  <text x="1303" y="930" class="s">차이: 하드웨어 모양 local(q35·nocloud),</text>
+  <text x="1303" y="948" class="s">IMDS 없음, 격리 = Deflect(보안 그룹 없음)</text>
+  <text x="1303" y="972" class="s">시나리오 1(9종)·2·3·4 · 검사 6단계 통과(12/2)</text>
+  <text x="1303" y="1000" class="t" font-weight="700">수치(12/1 AWS)</text>
+  <text x="1303" y="1020" class="x">탐지 10경로 ○ · 시나리오 1·2·3 ○(억제 후 유지)</text>
+  <text x="1303" y="1036" class="x">자동 작업 오탐 46 → 0 · 사람 세션 열람 14 = 경보만</text>
+  <text x="1303" y="1052" class="x">부하 테스트 OOM 0 · 불필요 실제 자격증명 0</text>
+  <text x="1303" y="1068" class="x">진정성 사람 층: 디코이 10 vs 대조군(진짜) 8</text>
+
+  <!-- 화살표 -->
+  <!-- 공격자 → web-01 -->
+  <path d="M190,168 L262,230" class="red" marker-end="url(#aRed)"/>
+  <text x="216" y="186" class="x" fill="#c62828" font-weight="700">①</text>
+  <!-- 관리자 → web-01 -->
+  <path d="M190,280 L262,300" class="gry dash" marker-end="url(#aGry)"/>
+  <!-- web-01 → 미끼 열람 후 디코이 -->
+  <path d="M610,385 L610,440" class="red" marker-end="url(#aRed)"/>
+  <text x="616" y="390" class="x" fill="#c62828">③ 미끼 키 A·report_ro</text>
+  <!-- web-01 → 트랩 6379 -->
+  <path d="M420,385 L420,440" class="red dash" marker-end="url(#aRed)"/>
+  <text x="426" y="390" class="x" fill="#c62828">② 정찰: 6379·닫힌 포트</text>
+  <!-- web-01 → stg 투영 -->
+  <path d="M652,230 L690,230" class="red dash" marker-end="url(#aRed)"/>
+  <text x="656" y="292" class="x" fill="#c62828">④ 투영 디코이 접촉</text>
+  <!-- 투영 주소 → 센서 -->
+  <path d="M900,275 L900,440" class="org dash" marker-end="url(#aOrg)"/>
+  <text x="906" y="360" class="x" fill="#e65100">VPC가 ENI로</text>
+  <path d="M876,622 L876,608" class="org dash" marker-end="url(#aOrg)"/>
+  <!-- 센서 → 팜 relay -->
+  <path d="M972,525 L994,525 L994,1010 L962,1010" class="org" marker-end="url(#aOrg)"/>
+  <text x="944" y="740" class="x" fill="#e65100" transform="rotate(-90 990 740)">WireGuard relay</text>
+  <!-- app-01 트랩 → 팜 트랩(edh) -->
+  <path d="M330,720 L330,738 L899,738 L899,810" class="org" marker-end="url(#aOrg)"/>
+  <text x="612" y="765" class="x" fill="#e65100">↑ edh 터널(wg0): 트랩 포트 + Deflect 닫힌 포트</text>
+  <!-- 투영 VM 화살표 안쪽 -->
+  <path d="M500,948 L500,934" class="org" marker-end="url(#aOrg)"/>
+  <path d="M380,948 L380,934" class="org" marker-end="url(#aOrg)"/>
+  <!-- app-01 → S3 백업 -->
+  <path d="M500,440 L500,402 L1010,402 L1010,182 L1022,182" class="grn" marker-end="url(#aGrn)"/>
+  <text x="780" y="393" class="x" fill="#2e7d32">pg_dump → S3(backup-writer)</text>
+  <!-- 경보: 서버·팜 → Lambda -->
+  <path d="M986,300 L1004,300 M986,660 L1004,660 M986,930 L1004,930" class="blu"/>
+  <path d="M1004,300 L1004,935" class="blu"/>
+  <path d="M1004,560 L1022,560" class="blu" marker-end="url(#aBlu)"/>
+  <text x="1130" y="912" class="x" fill="#1565c0" text-anchor="middle">← 경보: moa-notify·relay-notify</text><text x="1130" y="927" class="x" fill="#1565c0" text-anchor="middle">→ HTTPS 웹훅(Lambda)</text>
+  <path d="M1130,488 L1130,512" class="blu" marker-end="url(#aBlu)"/>
+  <path d="M1130,582 L1130,604" class="blu" marker-end="url(#aBlu)"/>
+  <!-- CloudWatch → 관리 -->
+  <path d="M1237,631 L1258,631 L1258,143 L1291,143" class="blu" marker-end="url(#aBlu)"/>
+  <!-- 관리 → SSM → 서버 -->
+  <path d="M1291,520 L1248,520 L1248,734 L1237,734" class="gry dash" marker-end="url(#aGry)"/>
+  <path d="M1022,750 L986,750" class="gry dash" marker-end="url(#aGry)"/>
+    <!-- 격리 SG ← respond -->
+  <path d="M1291,440 L1266,440 L1266,844 L1237,844" class="gry dash" marker-end="url(#aGry)"/>
+</svg>
