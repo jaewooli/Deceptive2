@@ -11,8 +11,8 @@
 set -euo pipefail
 B=${1:?묶음}; STG=${2:?stg 이름}; STG_IP=${3:?}; STG_KEY=${4:?}; WEB_IP=${5:?}; WEB_KEY=${6:?}; DBB_IP=${7:?}; DBB_KEY=${8:?}
 NAME=${GUEST_NAME:-dev-01}; ROOT=/var/lib/machines/$NAME
-NS=(systemd-nspawn -q --settings=false --register=no --resolv-conf=bind-uplink -D "$ROOT" --pipe --)
-NSP=(systemd-nspawn -q --settings=false --register=no --private-network -D "$ROOT" --pipe --)   # 사설망(루프백만)
+NS=(systemd-nspawn -q --settings=false --register=no --timezone=off --resolv-conf=bind-uplink -D "$ROOT" --pipe --)
+NSP=(systemd-nspawn -q --settings=false --register=no --timezone=off --private-network -D "$ROOT" --pipe --)   # 사설망(루프백만)
 BUILT="2024-09-02 10:41:17"
 LAST="2025-05-12 14:06:52"          # 이서연의 마지막 세션(13:58 stg-01에 push 다음)
 stamp() { touch -h -d "$1" "${@:2}"; }
@@ -149,4 +149,6 @@ stamp "2025-05-12 13:21:07" "$ROOT/home/seoyeon/.ssh/known_hosts" "$ROOT/home/se
 stamp "2025-05-12 13:24:52" "$ROOT/home/seoyeon/moayeyak-20250512.sql.gz"
 stamp "$LAST" "$ROOT/home/seoyeon/.bash_history" "$ROOT/home/seoyeon"
 find "$ROOT/srv/git" -exec touch -h -d "2025-05-12 13:58:29" {} +
+# 호스트 키 = 첫 구축 때 것(2026-11 재구축 때 옮김 — 02-infra 4절, 회사 서버·stg와 같은 서사). 빌드의 주석 정리(ssh-keygen -c)가 시각을 오늘로 바꿨음(12/1 진정성 B4)
+stamp "$BUILT" "$ROOT"/etc/ssh/ssh_host_*
 echo "$NAME role ok(서비스 확인은 guest.sh online 뒤)"

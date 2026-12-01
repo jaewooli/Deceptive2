@@ -39,3 +39,8 @@ python3 baits/engine.py apply | verify | rotate --all | recall --all | list
 - **맥락 기반 배치는 서버가 진짜로 쓰인 서버일 때만 성립한다.** 로컬 web-01 `deploy`는 나가는 ssh 흔적이 없고 앱 DB가 SQLite(로컬 편의) → 규칙이 아무것도 두지 않음. 벤더는 고객의 실제 단말에서 맥락을 얻지만, 랩에선 정상 서버의 사용 흔적부터 만들어야 한다
 - 규칙 오판 하나: `~/.ssh`가 있다고 "ssh를 쓴다"로 봤더니 cloud-init `authorized_keys`만 있는 `ubuntu`에 SSH 미끼를 두려 함 → 나가는 흔적(known_hosts·개인키·ssh config·히스토리)만 세게 고침
 - T4·T5에서 또: ① 미끼가 자리를 차지하면 맥락이 바뀌어(빈 값 → 채워짐) 규칙이 "맥락 사라짐"으로 오판 → 규칙이 자기 미끼 자리를 같은 자리로 인식 ② 적용이 중간에 실패하면 서버엔 일부 적용, 레지스트리엔 없음(고아) → 먼저 pending으로 기록 ③ 출발 서버가 실패해도 디코이 쪽 키 추가는 같은 플레이북에서 돌아 고아 키가 쌓임 → 두 단계 + 목적지 감사
+
+## 12/1~2 추가
+- 기술 스위치 `deflect`(Attivo Deflect): 켜면 트랩이 있는 서버의 ports 설정에 `forward_closed`(apply_ops), 끄면 nft 규칙·설정 키·상태 칸이 사라짐
+- 환경 프로필 `farm.guest.meta`가 있으면(AWS) 투영 디코이 배치 때 `infra/aws/guest_meta.py`로 IMDS 값을 만들어 묶음에 넣음(EC2 모양 — guest.sh `GUEST_HW=aws`). 회수는 그 파일들(meta.json·user-data·UEFI 변수)도 지움
+

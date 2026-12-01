@@ -19,3 +19,12 @@ run_task(){ # 이름 횟수 사용자 명령 [표준입력 한 줄(비밀값 —
   done
 }
 finish(){ echo "# 기준선 $HOST 끝 $(date -Is)" | tee -a "$LOG"; echo "로그: $LOG — 경보는 시각 + audit.exe로 작업에 귀속"; }
+# cron·systemd 타이머 작업은 로그인 세션 밖에서(systemd-run → auid unset, 실제 cron과 같음 — 12/1, fp-analysis.md 3절 ①)
+run_cron(){ # 이름 횟수 사용자 명령
+  local name=$1 count=$2 user=$3 cmd=$4 i
+  for ((i=1;i<=count;i++)); do
+    mark "A:$name ($i/$count) user=$user via=systemd-run(auid unset)"
+    on "sudo systemd-run --quiet --wait --pipe --collect -p User=$user bash -lc $(printf %q "$cmd")" >>"$LOG" 2>&1 || mark "  (비정상 종료 — 로그 참고)"
+    sleep 1
+  done
+}

@@ -341,6 +341,10 @@ def place_projection(r, pid):
         extras["guest/mirror.tgz"] = base64.b64decode(md["mirror"])
     agent, _ = decoy_agent_files(a)
     extras.update(agent)
+    if g.get("meta"):   # EC2 모양(환경 프로필 farm.guest.meta): 이웃 IMDS를 긁어 디코이 값으로 바꾼 메타데이터 → 팜 meta.py가 답함(12/1)
+        mj = subprocess.run([sys.executable, str(HERE.parent / g["meta"]), n, a["addr"], a["gw"], p["mac"], a["template"]],
+                            capture_output=True, text=True, check=True).stdout
+        extras[f"guest/{n}.meta.json"] = mj.encode()
     files = {"guest": str(SRV / "hosts/farm/guest"), "guest/base": str(SRV / "base"),
              "role": str(SRV / "hosts/farm/roles" / a["template"]), "mgmt.pub": key.read_bytes(), "run.sh": run.encode(), **extras}
     one(farm["host"], [{"kind": "bundle", "tgz": _tgz(files), "entry": "run.sh", "argv": []}])
@@ -354,7 +358,8 @@ def recall_projection(r, pid):
     one(d["farm"]["host"], [{"kind": "run", "argv": [], "script": f"""systemctl disable --now guest@{n} 2>/dev/null
 findmnt -rno SOURCE /var/lib/machines/{n} >/dev/null && umount -R /var/lib/machines/{n}; [ -f /run/guest-{n}.nbd ] && qemu-nbd -d $(cat /run/guest-{n}.nbd) >/dev/null; rm -f /run/guest-{n}.nbd
 ip rule del pref 49 iif ve-{n} lookup main 2>/dev/null; nft delete table ip guest_build 2>/dev/null   # 빌드 중 중단됐을 때의 NAT
-rm -f /var/lib/guests/{n}.qcow2 /var/lib/guests/{n}-* /etc/guest/{n}.env /etc/guest/{n}.pub /etc/systemd/network/10-ve-{n}.network /var/log/guests/{n}.log
+rm -f /var/lib/guests/{n}.qcow2 /var/lib/guests/{n}-* /var/lib/guests/{n}.vars.fd /etc/guest/{n}.env /etc/guest/{n}.pub /etc/guest/{n}.meta.json /etc/guest/{n}.user-data /etc/systemd/network/10-ve-{n}.network /var/log/guests/{n}.log
+rm -rf /etc/guest/{n}.seed   # EC2 모양 파일(12/1): IMDS·DHCP 값, 빌드 사용자 데이터, UEFI 변수
 while ip rule del iif ve-{n} lookup 120 2>/dev/null; do :; done
 ip route del {x}/32 2>/dev/null; ip route del blackhole {x}/32 metric 1000 2>/dev/null; networkctl reload 2>/dev/null; true
 """}])
@@ -482,9 +487,9 @@ def place_decoy_port(r, pid):
                                 "collect": ["farm_tunnel_public_key"]}])
     one(host, [{"kind": "run", "script": (SRV / "detection/edh-tunnel.sh").read_text(),
                 "argv": [f"{farm['ip']}:{51820 + n}", d2["farm_tunnel_public_key"]]},
-               {"kind": "ports_config", "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": edh_ports(r, host, extra=a["port"])}])
+               {"kind": "ports_config", "deflect": deflect_on(r), "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": edh_ports(r, host, extra=a["port"])}])
     # 이후 검사(verify)·회수에 쓰는 작업: EDH 설정 + farm 트랩 서비스
-    p["ops"] = [{"kind": "ports_config", "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": edh_ports(r, host, extra=a["port"])},
+    p["ops"] = [{"kind": "ports_config", "deflect": deflect_on(r), "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": edh_ports(r, host, extra=a["port"])},
                 {"kind": "unit", "name": f"systemd-nspawn@{trap}.service", "on_host": farm["host"]}]
     p["farm_slot"] = n
 
@@ -493,7 +498,7 @@ def recall_decoy_port(r, pid):
     p = r["placements"][pid]
     a, host = p["anchor"], p["host"]
     rest = edh_ports(r, host, drop=a["port"])
-    one(host, [{"kind": "ports_config", "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": rest}])
+    one(host, [{"kind": "ports_config", "deflect": deflect_on(r), "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": rest}])
     if not rest:  # 이 EDH에 넘길 포트가 없으면 터널도 내린다
         one(host, [{"kind": "run", "script": "systemctl disable --now wg-quick@wg0 2>/dev/null; rm -f /etc/wireguard/wg0.conf /etc/wireguard/wg0.key\n", "argv": []}])
         farm = dests()["farm"]
@@ -512,6 +517,7 @@ FEATURES = {   # 스위치 = 시중 벤더 기술 단위(11/23 사용자: 끄면
                     ["env_db_url", "ssh_config", "history", "agent_session", "aws_profile", "sync_service"]),
     "trap": ("Illusive 트랩 서버 중계(빈 포트 → 팜 트랩 + 활성 트랩만 가리키는 cache_hint, US10404747)", ["decoy_port", "cache_hint"]),
     "conntable": ("Attivo 연결 테이블 미끼(핸드셰이크만 한 연결 + 디코이 페이로드 관문, US10375110)", []),
+    "deflect": ("Attivo Deflect(운영 서버의 닫힌 TCP 포트 전부 → 트랩 디코이로 전환 + 경보, 차단 모드의 아웃바운드 격리) — 트랩 터널 위", []),
     "projection": ("Acalvio 투영(센서 → 팜 디코이 VM)", ["projection"]),
     "engagement": ("Attivo 디코이 행동 기록(로그인 세션 명령·만든 파일 회수·디코이 밖 트래픽 녹화·사건 타임라인) — db-backup-01은 moa-notify sessions, 투영 디코이는 팜이 디스크를 읽음", []),
     "forensics": ("Illusive 출발지 포렌식(경보 → 출발 서버의 접속 프로세스 P 특정·활동 기록, US10382484) — 관리 쪽 forensics/correlate.py, 서버엔 흔적 없음", []),
@@ -521,6 +527,18 @@ FEATURES = {   # 스위치 = 시중 벤더 기술 단위(11/23 사용자: 끄면
 
 def feature_state(r, name):
     return r.get("features", {}).get(name, "on")
+
+
+def deflect_on(r):
+    """Attivo Deflect(12/1): 트랩이 있는 운영 서버(EDH)에서 닫힌 TCP 포트 전부를 같은 터널·트랩 컨테이너로(apply_ops가 트랩 포트가 있을 때만 켬)"""
+    return feature_state(r, "deflect") == "on"
+
+
+def deflect_refresh(r):
+    """스위치를 바꾸면 트랩이 있는 서버의 ports 설정만 다시(moa-notify 재시작 — 끄면 deflect 규칙·집합이 nft에서 사라짐)"""
+    for h in sorted({p["host"] for p in r["placements"].values() if p["type"] == "decoy_port" and p["status"] == "active"}):
+        a = next(p["anchor"] for p in r["placements"].values() if p["type"] == "decoy_port" and p["host"] == h and p["status"] == "active")
+        one(h, [{"kind": "ports_config", "deflect": deflect_on(r), "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": edh_ports(r, h)}])
 
 
 def off_types(r):
@@ -605,7 +623,7 @@ def trap_off(r):
     for h in sorted({p["host"] for _, p in ports}):
         a = next(p["anchor"] for _, p in ports if p["host"] == h)
         n = r.get("farm_slots", {}).get(h)
-        one(h, [{"kind": "ports_config", "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": []},
+        one(h, [{"kind": "ports_config", "deflect": deflect_on(r), "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": []},
                 {"kind": "run", "argv": [], "script": "systemctl disable --now wg-quick@wg0 >/dev/null 2>&1; true\n"}])
         one(d["farm"]["host"], [{"kind": "run", "argv": [], "script": f"systemctl disable --now systemd-nspawn@trap-{h} wg-quick@edh{n} >/dev/null 2>&1; true\n"}])
     for pid, _ in ports:
@@ -625,7 +643,7 @@ def trap_on(r):
             f"{'systemctl enable wg-quick@edh%s systemd-nspawn@trap-%s >/dev/null 2>&1; ' % (n, h) if persist else ''}"
             f"systemctl start wg-quick@edh{n} systemd-nspawn@trap-{h}\n"}])
         one(h, [{"kind": "run", "argv": [], "script": "systemctl enable --now wg-quick@wg0 >/dev/null 2>&1\n"},
-                {"kind": "ports_config", "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": edh_ports(r, h)}])
+                {"kind": "ports_config", "deflect": deflect_on(r), "address": a["addr"].split("/")[0], "iface": a["iface"], "ports": edh_ports(r, h)}])
     for pid, _ in ports:
         _resume(r, pid)
     hints = [(k, v) for k, v in r["placements"].items() if v["type"] == "cache_hint" and v["status"] == "paused"]
@@ -663,6 +681,8 @@ def feature_set(r, name, state):
     elif name == "breadcrumbs":
         (breadcrumbs_on if state == "on" else breadcrumbs_off)(r)
         sync_refresh(r)
+    elif name == "deflect":
+        deflect_refresh(r)
     elif name == "conntable":
         sync_refresh(r)
         gate_apply(r)

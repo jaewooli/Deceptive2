@@ -14,15 +14,15 @@ run_task W1-status "$(n 4)" root 'df -h; free -m; systemctl status moayeyak ngin
 run_task W2-deploy "$(n 1)" deploy 'cd /srv/app && git log --oneline -1 && .venv/bin/pip install -q -r requirements.txt && sudo systemctl restart moayeyak'
 run_task W3-check "$(n 1)" deploy 'cd /srv/app && git log --oneline -3; curl -sI http://127.0.0.1/ | head -1; sudo journalctl -u moayeyak -n 30 --no-pager | tail -3'
 run_task W4-psql "$(n 1)" deploy "read -r PGPASSWORD; export PGPASSWORD; psql -h app-01 -U moayeyak moayeyak -c 'select count(*) from reservations' | tail -3" "$PW"
-run_task W5-apt "$(n 1)" root 'apt-get update -q 2>&1 | tail -1; unattended-upgrade -v 2>&1 | tail -2'
-run_task W6-logrotate "$(n 2)" root 'logrotate /etc/logrotate.conf; ls /var/log/nginx | head -3'
-run_task W7-homebak "$(n 2)" root 'tar czf /var/backups/home-$$.tgz /home 2>/dev/null; ls -l /var/backups/home-$$.tgz; rm -f /var/backups/home-$$.tgz'
-run_task W8-updatedb "$(n 2)" root 'command -v updatedb >/dev/null && updatedb || echo "(plocate 없음)"'
+run_cron W5-apt "$(n 1)" root 'apt-get update -q 2>&1 | tail -1; unattended-upgrade -v 2>&1 | tail -2'
+run_cron W6-logrotate "$(n 2)" root 'logrotate /etc/logrotate.conf; ls /var/log/nginx | head -3'
+run_cron W7-homebak "$(n 2)" root 'tar czf /var/backups/home-$$.tgz /home 2>/dev/null; ls -l /var/backups/home-$$.tgz; rm -f /var/backups/home-$$.tgz'
+run_cron W8-updatedb "$(n 2)" root 'command -v updatedb >/dev/null && updatedb || echo "(plocate 없음)"'
 run_task W10-grep "$(n 1)" deploy 'grep -rIl password /srv ~ /etc 2>/dev/null | head'
 run_task W11-restart "$(n 1)" deploy 'sudo systemctl restart moayeyak && sudo systemctl reload nginx; systemctl is-active moayeyak'
 if [ "$HEAVY" = 1 ]; then
   # W9 공통 매일 검사(cron 03:17과 같은 명령, 여기선 로그인 세션에서 — cron은 auid unset이라 귀속 비교용으로 둘 다 의미 있음)
-  run_task W9-clamscan "$(n 1)" root "nice -n 19 ionice -c3 clamscan -r -i --exclude-dir='^/(proc|sys|dev|run|snap)' / 2>&1 | tail -3"
+  run_cron W9-clamscan "$(n 1)" root "nice -n 19 ionice -c3 clamscan -r -i --exclude-dir='^/(proc|sys|dev|run|snap)' / 2>&1 | tail -3"
 else
   mark "W9-clamscan 생략 (BASELINE_HEAVY=1 로 켠다)"
 fi

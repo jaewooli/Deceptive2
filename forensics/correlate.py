@@ -30,6 +30,9 @@ import paths  # noqa: E402
 
 import yaml  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import suppress  # noqa: E402
+
 OUT = ROOT / "out" / "forensics"
 SINK = Path(os.path.expanduser("~/.cache/deceptive2-vm/webhook.jsonl"))
 CONF = yaml.safe_load((Path(__file__).parent / "config.yml").read_text(encoding="utf-8"))
@@ -96,6 +99,9 @@ def decide(alert, ip2host, name2host):
     src = alert.get("source")
     if src == "포렌식":
         return None, None, "자기 경보"
+    r = suppress.match(alert, ip2host)
+    if r:
+        return None, None, f"억제 규칙 {r['id']}(forensics/suppress.yml) — 기준선 오탐"
     if src == "세션":   # 디코이 행동 기록 요약 — 출발 포트가 없고 세션 중·끝에 옴. P는 그 세션의 로그인(sshd) 경보가 이미 잡았다(11/27: 여기서 스냅숏을 뜨면 P=systemd[1]로 적혔음)
         return None, None, "디코이 세션 요약 — 출발지는 그 세션의 로그인 경보가 이미 수집"
     if src == "감사":

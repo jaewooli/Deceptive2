@@ -1,0 +1,29 @@
+#!/bin/bash
+# guest@<이름>의 QEMU 실행. 기계 모양은 GUEST_HW(환경 프로필 farm.guest.hw):
+#   local = 로컬 랩 VM과 같은 모양(q35·virtio 디스크·virtio NIC 슬롯 3·balloon) — infra/local-vm/vm.sh
+#   aws   = 이웃 EC2(t3, Nitro)와 같은 모양(12/1 실측: i440fx, 00:03 VGA·00:04 NVMe·00:05 NIC → ens5, UEFI, DMI "Amazon EC2"·인스턴스 타입·
+#           자산 태그 = 인스턴스 ID, 보드 이름·버전 칸은 빈 값 — QEMU 기본값 "Standard PC…"·"pc-i440fx-8.2"가 안 보이게, CPU 모델 문자열). 못 맞추는 것: NVMe 모델("QEMU NVMe Ctrl")·PCI 제조사 ID·NIC 드라이버(ena → virtio_net) — 한계
+set -euo pipefail
+n=$1
+# shellcheck disable=SC1090
+. "/etc/guest/$n.env"
+common=(-name "$n" -m "$MEM" -smp "$CPUS" -display none -serial "file:/var/log/guests/$n.log" -monitor "unix:/run/guest-$n.mon,server,nowait"
+        -netdev "tap,id=n0,ifname=ve-$n,script=no,downscript=no")
+if [ "${GUEST_HW:-local}" = aws ]; then
+  v=/var/lib/guests/$n.vars.fd
+  [ -f "$v" ] || cp /usr/share/OVMF/OVMF_VARS_4M.fd "$v"
+  exec /usr/bin/qemu-system-x86_64 "${common[@]}" -machine pc,accel=kvm \
+    -cpu "${CPU_MODEL:-Cascadelake-Server-noTSX},model-id=${CPU_NAME:-Intel(R) Xeon(R) Platinum 8259CL CPU @ 2.50GHz}" \
+    -drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd" -drive "if=pflash,format=raw,file=$v" \
+    -smbios "type=0,vendor=Amazon EC2,version=1.0,date=10/16/2017,release=1.0" \
+    -smbios "type=1,manufacturer=Amazon EC2,product=$INSTANCE_TYPE,version=,uuid=$EC2_UUID" \
+    -smbios "type=2,manufacturer=Amazon EC2,product=,version=,asset=$INSTANCE_ID" \
+    -smbios "type=3,manufacturer=Amazon EC2,version=,asset=Amazon EC2" \
+    -vga none -device VGA,addr=3 \
+    -drive "file=/var/lib/guests/$n.qcow2,if=none,id=d0,format=qcow2" -device "nvme,drive=d0,serial=$VOL_ID,addr=4" \
+    -device "virtio-net-pci,netdev=n0,mac=$MAC,addr=5,host_mtu=${MTU:-9001}"
+fi
+# balloon free-page-reporting은 끈다: 3중 중첩(Hyper-V → WSL2 KVM → farm KVM)에서 켜면 게스트 커널 코드 페이지가 깨져 Oops(11/23)
+exec /usr/bin/qemu-system-x86_64 "${common[@]}" -machine q35 -accel kvm -cpu host \
+  -drive "file=/var/lib/guests/$n.qcow2,if=virtio,format=qcow2" \
+  -device "virtio-net-pci,netdev=n0,mac=$MAC,addr=3" -device virtio-balloon-pci

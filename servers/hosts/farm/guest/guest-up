@@ -7,6 +7,13 @@ ip addr replace 169.254.31.2/32 dev $t 2>/dev/null
 ip link set $t up 2>/dev/null
 sysctl -q -w net.ipv4.conf.$t.proxy_arp=1 2>/dev/null
 sysctl -q -w net.ipv4.conf.$t.rp_filter=2 2>/dev/null
+if [ "${GUEST_HW:-local}" = aws ]; then
+  # EC2 모양(12/1): 구간 MTU 그대로(VPC 9001 — DHCP가 알려 줌), 169.254.169.254:80(IMDS)은 팜의 meta.py로.
+  # apt 미러 가로채기(*:80, relay PostUp)보다 앞 우선순위(nat 체인은 먼저 바꾼 쪽이 이김)
+  ip link set $t mtu "${MTU:-9001}" 2>/dev/null
+  printf '%s\n' 'table ip guest_meta' 'delete table ip guest_meta' \
+    'table ip guest_meta { chain pre { type nat hook prerouting priority -110; policy accept; iifname "ve-*" ip daddr 169.254.169.254 tcp dport 80 dnat to 169.254.31.2:8169; }; }' | nft -f -
+fi
 # 빌드 중(guest.sh create)이면: 디코이가 본 프록시·DNS 주소를 팜의 127.0.0.1로 돌리는 DNAT이 통하게(빌드 끝나면 guest.sh가 끔)
 [ -f /run/guest-$n.build ] && sysctl -q -w net.ipv4.conf.$t.route_localnet=1 2>/dev/null
 ip route replace $x/32 dev $t

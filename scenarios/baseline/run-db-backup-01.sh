@@ -7,12 +7,12 @@ HOST=db-backup-01
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 
-run_task D1-unattended "$(n 2)" root 'unattended-upgrade -v 2>&1 | tail -2'
-run_task D2-logrotate "$(n 2)" root 'logrotate -f /etc/logrotate.d/postgresql-common; ls -l /var/log/postgresql | tail -2'
-run_task D4-updatedb "$(n 2)" root 'command -v updatedb >/dev/null && updatedb || echo "(plocate 없음)"'
+run_cron D1-unattended "$(n 2)" root 'unattended-upgrade -v 2>&1 | tail -2'
+run_cron D2-logrotate "$(n 2)" root 'logrotate -f /etc/logrotate.d/postgresql-common; ls -l /var/log/postgresql | tail -2'
+run_cron D4-updatedb "$(n 2)" root 'command -v updatedb >/dev/null && updatedb || echo "(plocate 없음)"'
 run_task D5-status "$(n 1)" root 'df -h /backup; systemctl is-active postgresql ssh; tail -n 2 /var/log/auth.log'
 if [ "$HEAVY" = 1 ]; then
-  run_task D3-clamscan "$(n 1)" root "nice -n 19 ionice -c3 clamscan -r -i --exclude-dir='^/(proc|sys|dev|run|snap)' / 2>&1 | tail -3"
+  run_cron D3-clamscan "$(n 1)" root "nice -n 19 ionice -c3 clamscan -r -i --exclude-dir='^/(proc|sys|dev|run|snap)' / 2>&1 | tail -3"
 else
   mark "D3-clamscan 생략 (BASELINE_HEAVY=1 로 켠다)"
 fi

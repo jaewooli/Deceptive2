@@ -27,3 +27,9 @@
 
 ## 회귀 테스트
 AWS 쪽 룰은 루트 `detection/`에 있다. **두 곳에 걸친 미끼: T6**(호스트 1차 여기 / CloudTrail 2차 `detection/`). 어느 쪽을 고쳐도 시나리오 재실행.
+
+## 12/1~2 고친 것·더한 것
+- `gate`: 데몬이 재시작하는 몇 초 동안 nftables tproxy가 fail-open(받을 소켓이 없으면 규칙을 건너뜀)이라 연결이 PG에 바로 닿았음 → 같은 포트 drop(fail-closed, 클라이언트 SYN 재전송이 새 관문에 닿음). AWS 기준선에서 needrestart가 moa-notify를 재시작하며 드러남
+- `sshd`: 끝 줄(Disconnected/Received disconnect)에서도 출발 주소, 시작을 못 본 접속은 "접속 끝(시작은 감시 전)"
+- `ports`: `forward_closed`(관리 쪽 이름은 Attivo Deflect, 스위치 `deflect`) — 트랩 터널이 있는 서버에서 닫힌 TCP 포트 전부의 새 연결을 같은 터널로, 한 번 LISTEN한 포트는 영구 제외, 출발지별 묶음 경보(source "전환"). 서버 코드·설정·로그 접두어(IN-FWC)엔 벤더 이름·"디코이"를 안 씀(정적 검사)
+

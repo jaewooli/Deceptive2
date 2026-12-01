@@ -6,13 +6,8 @@ Wants=wg-quick@relay.service
 
 [Service]
 EnvironmentFile=/etc/guest/%i.env
-# 로컬 랩 VM(infra/local-vm/vm.sh)과 같은 기계 모양: q35·KVM·virtio 디스크·virtio NIC·balloon. NIC는 슬롯 3(게스트 enp0s3)
-# balloon free-page-reporting은 끈다: 3중 중첩(Hyper-V → WSL2 KVM → farm KVM)에서 켜면 게스트 커널 코드 페이지가 깨져 Oops(11/23 apt 중 pipe_poll+0x0)
-ExecStart=/usr/bin/qemu-system-x86_64 -name %i -machine q35 -accel kvm -cpu host -m ${MEM} -smp ${CPUS} \
-  -drive file=/var/lib/guests/%i.qcow2,if=virtio,format=qcow2 \
-  -netdev tap,id=n0,ifname=ve-%i,script=no,downscript=no -device virtio-net-pci,netdev=n0,mac=${MAC},addr=3 \
-  -device virtio-balloon-pci \
-  -display none -serial file:/var/log/guests/%i.log -monitor unix:/run/guest-%i.mon,server,nowait
+# 기계 모양(local·aws)은 guest-run이 환경 파일의 GUEST_HW대로(12/1)
+ExecStart=/usr/local/lib/relay/guest-run %i
 ExecStartPost=/usr/local/lib/relay/guest-up %i
 ExecStop=/usr/local/lib/relay/guest-stop %i
 TimeoutStopSec=120

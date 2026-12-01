@@ -24,6 +24,8 @@ from urllib.parse import urlsplit
 logging.basicConfig(format="%(levelname)s %(message)s", level=logging.INFO)
 log = logging.getLogger("mirror")
 HOSTS = {"archive.ubuntu.com", "security.ubuntu.com"}
+# EC2 AMI는 지역 미러를 쓴다(<리전>.ec2.archive.ubuntu.com — 12/1 EC2 모양 디코이 첫 빌드에서 403으로 막힘). 같은 Ubuntu 아카이브
+HOST_RE = re.compile(r"^(?:[a-z]{2}(?:-[a-z]+)+-\d\.ec2\.archive\.ubuntu\.com|[a-z]{2}\.archive\.ubuntu\.com)$")
 SNAP = "https://snapshot.ubuntu.com/ubuntu/{ts}/{rest}"
 IP_FREEBIND = 15
 
@@ -51,7 +53,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def _serve(self, head):
         name, kv = env_for(self.client_address[0], self.server.env_dir)
         host, path = self._target()
-        if not name or host not in HOSTS or not path.startswith("/ubuntu/") or ".." in path:
+        if not name or (host not in HOSTS and not HOST_RE.match(host)) or not path.startswith("/ubuntu/") or ".." in path:
             log.warning("거부 %s(%s) %s %s%s", name or "?", self.client_address[0], self.command, host, path)
             return self._reply(403, b"")
         rest = path[len("/ubuntu/"):]

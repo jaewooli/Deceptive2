@@ -13,7 +13,7 @@ EIP=${EADDR%/*}; WG=edh$N; T_IN=$((140 + N)); T_OUT=$((190 + N))
 ROOT=/var/lib/machines/$NAME
 IMG=https://cloud-images.ubuntu.com/noble/current
 TAR=/var/cache/trap/noble-server-cloudimg-amd64-root.tar.xz
-NS=(systemd-nspawn -q --settings=false --register=no --resolv-conf=bind-uplink -D "$ROOT" --pipe --)
+NS=(systemd-nspawn -q --settings=false --register=no --timezone=off --resolv-conf=bind-uplink -D "$ROOT" --pipe --)
 export DEBIAN_FRONTEND=noninteractive
 dpkg -s systemd-container wireguard-tools >/dev/null 2>&1 || apt-get install -y -q systemd-container wireguard-tools >/dev/null
 
@@ -114,7 +114,7 @@ if systemctl is-enabled -q systemd-networkd 2>/dev/null; then   # networkd를 �
   networkctl reload 2>/dev/null || true
 fi
 install -d /etc/systemd/nspawn /usr/local/lib/relay "/etc/systemd/system/systemd-nspawn@$NAME.service.d"
-printf '[Exec]\nBoot=yes\nPrivateUsers=no\n[Network]\nVirtualEthernet=yes\n' > "/etc/systemd/nspawn/$NAME.nspawn"
+printf '[Exec]\nBoot=yes\nPrivateUsers=no\nTimezone=off\n[Network]\nVirtualEthernet=yes\n' > "/etc/systemd/nspawn/$NAME.nspawn"
 cat > "/usr/local/lib/relay/trap-$NAME-up" <<EOF
 #!/bin/sh
 # systemd-nspawn@$NAME 시작 뒤: 팜 쪽 veth(링크 로컬 + proxy ARP — 게이트웨이 .1을 팜 주소로 두지 않음, 11/23), 트랩 주소 경로(표 $T_IN),

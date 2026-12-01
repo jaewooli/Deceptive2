@@ -41,3 +41,10 @@ forensics/scenario.sh                                   # 회귀 시나리오(�
 - 묶기: 출발 서버 + 로그인 세션(ses). 세션을 모르는 디코이 접촉은 같은 서버의 최근 체인(`config.yml chain_window_seconds`), 포렌식 사건이 그 접촉의 진짜 세션을 알려 주면 그 체인으로 옮김
 - 거르는 것: 관리 망·외부 출발, 출발지 포렌식 수집기 자신의 감사 경보(`out/forensics/collectors.jsonl` — 수집기가 사후 복원 때 ssh config를 읽어 미끼 열람처럼 보임, 11/26 실측)
 - 리허설(11/26, `scenario.sh` + 상관기 둘): 체인 1개 — web-01(deploy, 세션) · 미끼 T2·T1·cache_hint → 트랩 → 투영 stg-01 → db-backup-01(postgres 추측 → rpt_ro → backup 키 로그인) · 디코이 명령 · 포렌식 사건 3건
+
+## 억제·차단 모드·노출 탐색 (12/1~2, 관리 쪽 — 서버에 안 올라감)
+| 파일 | 하는 일 | 근거 |
+|---|---|---|
+| `suppress.yml`·`suppress.py` | 기준선 오탐 억제 규칙(S1~S6, 규칙마다 근거 작업). 원자료는 안 바꾸고 체인·포렌식·시나리오 판정·차단 판정이 읽음. `python3 forensics/suppress.py report --from-line N [-v]` = 미끼 유형별 경보/억제 집계 | `scenarios/baseline/fp-analysis.md`. 서버에 두지 않는 이유: "cron·clamscan은 무시"가 보이면 우회법이 됨(12/1 사용자 결정) |
+| `respond.py` | 차단 모드(Zscaler 자동 격리 대응). 기준선 오탐 0건 유형 = 미끼 **사용**(디코이 sshd 미끼 키·PG 미끼 계정·backup-legacy 키)만 격리 대상. `config.yml response.mode` detect(기본)/block, 방식은 환경 프로필 `response.method`: `security_group`(AWS 사고 대응 가이드 — 원래 SG 태그 → 포렌식 대기 → ir-flush로 추적 해제 → ir-isolation → EBS 스냅숏) / `deflect`(Attivo Deflect 격리 — 새 아웃바운드 전부 디코이로, 수신기·팜 제외). `watch`·`isolate`·`release`·`status` | fp-analysis.md 7절, 시나리오 4 |
+| `exposure.py` | 노출 제거(Illusive ASM 대응) 자동 탐색 — 표준입력 수집기로 회사 서버의 SSH 키·AWS 자격증명·평문 비밀·셸 기록·프로세스 환경·연결을 찾아 **값 단위로** 레지스트리 미끼와 실제 노출을 나눔. 삭제는 안 함 | 변경 F, 11/27 결정 |

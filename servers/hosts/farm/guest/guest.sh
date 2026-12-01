@@ -13,7 +13,7 @@
 #   WSL2 팜은 networkd가 안 돌고, AWS 팜은 돌아도 이 링크를 안 잡게: 같은 코드)
 # 환경 값(기본값 없음 — infra/env/<환경>.yml → 미끼 엔진이 넘김, docs/local-aws-parity.md):
 #   GUEST_HW(local|aws) DISK_GB GUEST_DNS APT_PROXY(빈 값 가능) CWAGENT_MODE PERSIST(true|false) BUILD_REDIRECT("proto:주소:포트>대상;…", 빈 값 가능)
-# GUEST_HW=local: 로컬 랩 VM과 같은 모양(q35·virtio·balloon·cloud-id nocloud). aws(EC2 모양·IMDS)는 미구현 — local-aws-parity 4절
+# GUEST_HW=local: 로컬 랩 VM과 같은 모양(q35·virtio·balloon·cloud-id nocloud). aws: 이웃 EC2(t3) 모양 — guest-run(i440fx·DMI·NVMe·ens5·UEFI) + 팜 meta.py(IMDSv2·DHCP), NoCloud seed 없음(12/1)
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 LIB=/var/lib/guests; ETC=/etc/guest; LOGD=/var/log/guests
@@ -22,7 +22,7 @@ IMG_URL=https://cloud-images.ubuntu.com/noble/current
 envs() {  # create 때 환경 값 확인(이후 offline·seal·online은 <이름>.env에서 읽음)
   : "${GUEST_HW:?GUEST_HW}" "${DISK_GB:?DISK_GB}" "${GUEST_DNS:?GUEST_DNS}" "${CWAGENT_MODE:?CWAGENT_MODE}" "${PERSIST:?PERSIST}"
   APT_PROXY=${APT_PROXY-}; BUILD_REDIRECT=${BUILD_REDIRECT-}
-  [ "$GUEST_HW" = local ] || { echo "GUEST_HW=$GUEST_HW 미구현(EC2 모양·IMDS — docs/local-aws-parity.md 4절)" >&2; exit 2; }
+  case $GUEST_HW in local|aws) ;; *) echo "GUEST_HW=$GUEST_HW 모름(local|aws)" >&2; exit 2 ;; esac
 }
 export DEBIAN_FRONTEND=noninteractive
 
@@ -40,7 +40,13 @@ need() {
     (cd "$(dirname "$BASE_IMG")" && curl -fsSLO "$IMG_URL/SHA256SUMS" && curl -fsSLO "$IMG_URL/$(basename "$BASE_IMG")" &&
      grep " \*\?$(basename "$BASE_IMG")$" SHA256SUMS | sha256sum -c - >/dev/null)
   fi
-  install -m 0755 "$HERE/guest-up" "$HERE/guest-stop" /usr/local/lib/relay/
+  install -m 0755 "$HERE/guest-up" "$HERE/guest-stop" "$HERE/guest-run" /usr/local/lib/relay/
+  if [ "${GUEST_HW:-local}" = aws ]; then   # EC2 모양(12/1): UEFI 펌웨어 + 게스트별 IMDS·DHCP(meta.py)
+    dpkg -s ovmf >/dev/null 2>&1 || apt-get install -y -q --no-install-recommends ovmf >/dev/null
+    install -m 0755 "$HERE/meta.py" /usr/local/lib/relay/meta.py
+    install -m 0644 "$HERE/meta.service" /etc/systemd/system/relay-meta.service
+    systemctl daemon-reload; systemctl enable -q relay-meta; systemctl restart relay-meta
+  fi
   install -m 0644 "$HERE/guest@.service" /etc/systemd/system/guest@.service
   systemctl daemon-reload
 }
@@ -50,10 +56,12 @@ uplink() { ip -o route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p'; }
 seed() {  # seed <이름> <빌드 user-data 여부 1|0> — 마운트된 디스크의 /var/lib/cloud/seed/nocloud/에 쓴다
   # (seed ISO를 붙이면 CD-ROM이 sr0·sr1 두 개가 되고 cloud-init 로그에 cidata 디스크가 남는다 — 진짜 VM은 빈 sr0 하나, 11/23 실측)
   local n=$1 build=$2 d=/var/lib/machines/$1/var/lib/cloud/seed/nocloud
-  mounted "$n" || { echo "seed: $n 디스크가 마운트돼 있지 않음" >&2; exit 2; }
-  install -d -m 0755 "$d"
   # shellcheck disable=SC1090
   . "$ETC/$n.env"
+  # EC2 모양: 디스크에 NoCloud seed를 두면 cloud-init이 NoCloud를 먼저 골라 cloud-id=nocloud(이웃은 aws) → seed 없이 IMDS(meta.py)가
+  # 사용자 데이터를 준다. 빌드가 끝나면(build=0) 지워서 404 — 이웃처럼 사용자 데이터 없음(12/1 실측)
+  if [ "$GUEST_HW" = aws ]; then d=$ETC/$n.seed; rm -rf "$d"; else mounted "$n" || { echo "seed: $n 디스크가 마운트돼 있지 않음" >&2; exit 2; }; fi
+  install -d -m 0755 "$d"
   cat > "$d/meta-data" <<EOF
 instance-id: $INSTANCE_ID
 local-hostname: $n
@@ -91,6 +99,12 @@ EOF
     # (스냅숏 주소는 apt가 Release의 Origin으로 찾음 — apt.conf(5) Snapshots::URI, security 단락도 됨: 11/23 로그 확인)
     # 빌드 재료는 /var/tmp/.b(/run은 noexec — 11/23), 결과 표시 /var/tmp/.b.ok는 팜이 꺼진 디스크에서 읽고 seal이 지운다
     local B=/var/tmp/.b
+    # EC2 모양: 이웃은 구축 뒤 hostname = 역할 이름, cloud-init이 다시 못 바꾸게, 호스트 키 주석 root@<이름>(infra/aws/provision.sh와 같은 단계)
+    local HOSTNAME_SETUP=""
+    [ "$GUEST_HW" = aws ] && HOSTNAME_SETUP="printf 'preserve_hostname: true\\n' > /etc/cloud/cloud.cfg.d/90-hostname.cfg
+hostnamectl set-hostname $n
+grep -q ' $n\$' /etc/hosts || sed -i 's/^127.0.0.1 localhost\$/127.0.0.1 localhost\\n127.0.1.1 $n/' /etc/hosts
+for k in /etc/ssh/ssh_host_*_key; do ssh-keygen -q -c -C root@$n -f \$k >/dev/null; sed -i 's/root@[^ ]*\$/root@$n/' \$k.pub; done"
     cat > "$d/build.sh" <<BUILD
 #!/bin/sh
 set -e
@@ -110,7 +124,8 @@ cd "\$t"
 CWAGENT_MODE=$CWAGENT_MODE ./install.sh${PG:+
 ./install.sh postgresql}
 cd /
-rm -rf "\$t"
+rm -rf "\$t"${HOSTNAME_SETUP:+
+$HOSTNAME_SETUP}
 # 이웃이 밟은 순서대로: 직접 업그레이드(before = unattended보다 먼저) → unattended-upgrade → 직접 업그레이드(after)
 ${MANUAL_UPGRADE:+[ "$MANUAL_UPGRADE" != before ] || apt-get -y -q full-upgrade}
 unattended-upgrade
@@ -140,6 +155,10 @@ EOF
   fi
   chmod 600 "$d/user-data"
   cp "$d/user-data" "$LIB/$n-user-data.last"
+  if [ "$GUEST_HW" = aws ]; then
+    if [ "$build" = 1 ]; then install -m 0600 "$d/user-data" "$ETC/$n.user-data"; else rm -f "$ETC/$n.user-data"; fi
+    rm -rf "$d"
+  fi
 }
 
 build_egress() {  # on|off <이름> — 빌드 동안만: 게스트 → farm 바깥(NAT). 평소 게스트 응답은 relay 터널로만(pref 50)
@@ -179,6 +198,20 @@ create() {
   envs; need
   [ -d "$HERE/base" ] || { echo "base/ 없음(공통 베이스를 이 디렉터리에 같이 보낼 것)" >&2; exit 2; }
   local iid; iid=$( [ -f "$ETC/$n.env" ] && sed -n 's/^INSTANCE_ID=//p' "$ETC/$n.env" || echo "$n-$(date +%s)")
+  local hwenv=""
+  if [ "$GUEST_HW" = aws ]; then   # 관리 쪽 infra/aws/guest_meta.py가 이웃 IMDS로 만든 값(묶음에 <이름>.meta.json)
+    [ -f "$HERE/$n.meta.json" ] || { echo "$n.meta.json 없음(EC2 모양은 IMDS 값이 필요)" >&2; exit 2; }
+    install -m 0600 "$HERE/$n.meta.json" "$ETC/$n.meta.json"
+    mj() { python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$ETC/$n.meta.json" "$1"; }
+    iid=$(mj instance_id)
+    # 메모리 = 이웃과 같은 인스턴스 타입(DMI가 t3.small이라고 말하는데 1GB면 어긋남 — projection.yml "AWS는 같은 인스턴스 타입")
+    # 커널이 보는 MemTotal을 이웃과 같게(t3.small 1905MB — QEMU -m 2048이면 1957MB, 12/1 실측) → 52MB 덜 준다
+    case $(mj instance_type) in t3.micro) mem=972 ;; t3.small) mem=1996 ;; t3.medium) mem=4044 ;; esac
+    hwenv="INSTANCE_TYPE=$(mj instance_type)
+EC2_UUID=$(mj uuid)
+VOL_ID=$(mj vol_id)
+MTU=$(mj mtu)"
+  fi
   cat > "$ETC/$n.env" <<EOF
 ADDR=$addr
 GW=$gw
@@ -197,6 +230,7 @@ APT_PROXY=$APT_PROXY
 CWAGENT_MODE=$CWAGENT_MODE
 PERSIST=$PERSIST
 BUILD_REDIRECT="$BUILD_REDIRECT"
+$hwenv
 EOF
   install -m 0644 "$key" "$ETC/$n.pub"
   # 팜 쪽 탭: 설정은 guest-up(링크 로컬 + proxy ARP). networkd가 돌더라도 이 링크는 안 잡게(Unmanaged — 11/22 경쟁, WSL2엔 networkd 없음)
@@ -207,7 +241,7 @@ EOF
   systemctl is-active -q systemd-networkd && networkctl reload 2>/dev/null || true
   systemctl stop "guest@$n" 2>/dev/null || true
   systemctl disable "systemd-nspawn@$n" 2>/dev/null || true; systemctl stop "systemd-nspawn@$n" 2>/dev/null || true
-  rm -f "$LIB/$n.qcow2"
+  rm -f "$LIB/$n.qcow2" "$LIB/$n.vars.fd"   # UEFI 변수도 새로(앞 부팅의 부트 항목이 남지 않게)
   qemu-img convert -q -O qcow2 "$BASE_IMG" "$LIB/$n.qcow2"
   qemu-img resize -q "$LIB/$n.qcow2" "${DISK_GB}G"   # 같은 환경의 진짜 서버 디스크 크기(로컬 vda 20G, EC2 8G)
   offline "$n"; seed "$n" 1; umount_disk "$n"
@@ -262,9 +296,13 @@ online() {
 
 seal_userdata() {  # 마운트된 상태에서: seed와 게스트에 저장된 user-data 사본을 기본형으로(빌드 묶음·runcmd 제거, instance-id 유지 → cloud-init 다시 안 돎)
   local n=${1:?이름} r=/var/lib/machines/$1 f
+  # shellcheck disable=SC1090
+  . "$ETC/$n.env"
   seed "$n" 0
   # instances/<id>/ 실제 파일만 — instance는 게스트 안 절대 경로 링크라 팜에서 따라가면 팜(WSL2) 자신의 /var/lib/cloud를 가리킨다(11/23)
   for f in "$r"/var/lib/cloud/instances/*/user-data.txt; do
+    # EC2 모양은 이웃처럼 사용자 데이터 없음(빈 파일 — 12/1 실측), 다음 부팅에 IMDS 404로 다시 써짐
+    if [ "$GUEST_HW" = aws ]; then [ -f "$f" ] && [ ! -L "$f" ] && : > "$f"; continue; fi
     [ -f "$f" ] && [ ! -L "$f" ] && cp "$LIB/$n-user-data.last" "$f"
   done
   rm -f "$r"/var/lib/cloud/instances/*/user-data.txt.i

@@ -248,3 +248,37 @@ output "relay_in_sg_id" {
 output "farm_sg_id" {
   value = aws_security_group.farm.id
 }
+
+# ---------------------------------------------------------------- 사고 대응 격리(12/1, 차단 모드)
+# AWS 보안 사고 대응 가이드의 격리 순서: 보안 그룹을 바꿔도 "추적 중인" 기존 연결은 안 끊긴다 →
+#   ① 전부 허용(0.0.0.0/0 in·out) 그룹으로 바꿔 연결을 추적 해제 상태로 → ② 규칙 없는 그룹으로 바꾸면 즉시 끊김.
+# 평소엔 어느 인스턴스에도 안 붙음(관리 쪽 forensics/respond.py가 붙였다 뗌). 이름은 IMDS로 보이므로 일반 운영 용어로.
+resource "aws_security_group" "flush" {
+  name        = "${var.project}-ir-flush-sg"
+  description = "incident response step 1: untrack existing connections"
+  vpc_id      = var.vpc_id
+  tags        = { Name = "${var.project}-ir-flush-sg" }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "flush_in" {
+  security_group_id = aws_security_group.flush.id
+  ip_protocol       = "-1"
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+resource "aws_vpc_security_group_egress_rule" "flush_out" {
+  security_group_id = aws_security_group.flush.id
+  ip_protocol       = "-1"
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+resource "aws_security_group" "isolation" {
+  name        = "${var.project}-ir-isolation-sg"
+  description = "incident response step 2: no inbound, no outbound"
+  vpc_id      = var.vpc_id
+  tags        = { Name = "${var.project}-ir-isolation-sg" }
+}
+
+output "ir_sg_ids" {
+  value = { flush = aws_security_group.flush.id, isolation = aws_security_group.isolation.id }
+}

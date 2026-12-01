@@ -71,3 +71,8 @@ output "alert_webhook_url" {
 output "alert_log_group" {
   value = module.alerts.log_group
 }
+
+output "ir_security_groups" {
+  description = "차단 모드 격리용(forensics/respond.py) — ① flush(추적 해제) ② isolation(규칙 없음)"
+  value       = module.security.ir_sg_ids
+}

@@ -65,7 +65,10 @@ audit() {
 # sshd 로그 수준(세 서버 공통 — 디코이만 다르면 단서). sshd는 같은 항목의 처음 값을 쓰고, 조각은 본문 앞에서 읽힌다
 ssh() {
   install -m 0644 ssh/50-loglevel.conf /etc/ssh/sshd_config.d/50-loglevel.conf
-  sshd -t && systemctl reload ssh
+  # 24.04는 ssh가 소켓 활성화 — 첫 접속 전(EC2 첫 부팅 cloud-init 안)에는 /run/sshd가 없어 -t가 실패하고 ssh.service도 안 떠 있다(12/1)
+  install -d -m 0755 /run/sshd
+  sshd -t
+  if systemctl is-active -q ssh; then systemctl reload ssh; fi
 }
 
 # 관리·로그 에이전트 2종. 세 서버 같은 설정 한 벌(변경 A)

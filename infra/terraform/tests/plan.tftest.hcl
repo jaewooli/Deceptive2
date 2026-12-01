@@ -36,6 +36,10 @@ variables {
 run "servers_only" {
   command = plan
 
+  variables {
+    projections = {} # terraform.tfvars에 투영 주소가 있어도 첫 단계(서버만)를 시험(12/1)
+  }
+
   assert {
     condition     = length(output.hosts) == 5
     error_message = "서버 5대(web-01·app-01·db-backup-01·sensor·farm)"

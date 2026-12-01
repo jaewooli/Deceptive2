@@ -15,6 +15,11 @@ case $MIRROR_INTERCEPT in "*:"*) MATCH="tcp dport ${MIRROR_INTERCEPT#*:}" ;; *) 
 HERE=$(cd "$(dirname "$0")" && pwd)
 export DEBIAN_FRONTEND=noninteractive
 dpkg -s wireguard-tools systemd-container >/dev/null 2>&1 || apt-get install -y -q wireguard-tools systemd-container
+# networkd는 기본값으로 자기가 만들지 않은 정책 규칙·경로를 지운다(reload 때) — 디코이를 하나 더 만들며 networkctl reload가 돌면
+# 먼저 만든 디코이의 응답 규칙(iif ve-<이름> lookup 120)이 사라져 응답이 터널로 못 돌아갔다(12/1 EC2 팜). 센서·회사 서버와 같은 설정
+install -d /etc/systemd/networkd.conf.d
+printf '[Network]\nManageForeignRoutingPolicyRules=no\nManageForeignRoutes=no\n' > /etc/systemd/networkd.conf.d/10-keep-foreign.conf
+systemctl is-active -q systemd-networkd && systemctl restart systemd-networkd || true
 
 install -d -m 0700 /etc/wireguard
 [ -f /etc/wireguard/relay.key ] || (umask 077; wg genkey > /etc/wireguard/relay.key)

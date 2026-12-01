@@ -31,13 +31,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import yaml  # noqa: E402
 
+import suppress  # noqa: E402
+
 OUT = ROOT / "out" / "chains"
 FOR = ROOT / "out" / "forensics"
 SINK = Path(os.path.expanduser("~/.cache/deceptive2-vm/webhook.jsonl"))
 ROOT_OUT_DEST = Path(__file__).resolve().parents[1] / "out" / "baits" / "destinations.yml"
 CONF = yaml.safe_load((Path(__file__).parent / "config.yml").read_text(encoding="utf-8"))
 ADDR = re.compile(r"(\d+\.\d+\.\d+\.\d+)(?::(\d+))?")
-DECOY_SOURCES = {"sshd", "postgresql", "터널", "포트", "관문"}
+DECOY_SOURCES = {"sshd", "postgresql", "터널", "포트", "관문", "전환"}   # 전환 = Attivo Deflect(닫힌 포트 → 트랩), 12/1
 NO_SES = {"", None, "4294967295", "unset"}
 
 
@@ -104,6 +106,8 @@ def classify(alert, ctx):
     """경보 하나 → (고리 종류, 출발 서버, 세션, 내용) 또는 None"""
     src = alert.get("source")
     if src in (None, "체인"):
+        return None
+    if suppress.match(alert, ctx.ip2host):   # 기준선 오탐 억제 규칙(forensics/suppress.yml, 12/1)
         return None
     if src == "감사":
         host = ctx.name2host.get(alert.get("host"))

@@ -2,8 +2,8 @@
 name: aws
 lan_cidr: 10.0.0.0/16
 segments:
-  10.0.1.0/24: {name: public, gw: 10.0.1.1, sensor_nics: [~]}     # 센서 ENI(투영 디코이마다 하나)
-  10.0.2.0/24: {name: internal, gw: 10.0.2.1, sensor_nics: [~]}
+  10.0.1.0/24: {name: public, gw: 10.0.1.1, sensor_nics: [ens6]}     # 센서 ENI(투영 디코이마다 하나)
+  10.0.2.0/24: {name: internal, gw: 10.0.2.1, sensor_nics: [ens7]}
 access:
   user: ubuntu
   key: ~/.config/deceptive2-aws/id_ed25519   # 관리 키(저장소 밖) — 서버엔 연결마다 Instance Connect로 60초만
@@ -14,29 +14,36 @@ access:
   run_py: "{root}/infra/aws/ssh.sh {host} 'sudo python3 -'"   # 출발지 포렌식 수집기(표준입력, tty 없음)
   run_decoy: ~                 # 투영 디코이 안쪽: 회사 서버에 SSM으로 들어가 그 서버에서 디코이로 ssh
 hosts:
-  web-01: {group: company, instance_id: i-051a2117b3ab3c645}
-  app-01: {group: company, instance_id: i-06e938a684bf5b308}
-  db-backup-01: {group: decoys, instance_id: i-053c3301187e340ef, ip: 10.0.2.225}
-  sensor: {group: sensors, instance_id: i-086091f4ca6caf30d}
-  farm: {group: farms, instance_id: ~}
+  web-01: {group: company, instance_id: i-0e5617ec11c8e5868}
+  app-01: {group: company, instance_id: i-004d98a3df6b743a1}
+  db-backup-01: {group: decoys, instance_id: i-0bbf05fe89368e691, ip: 10.0.2.41}
+  sensor: {group: sensors, instance_id: i-01a68e25a4b0ed6d8}
+  farm: {group: farms, instance_id: i-0ac2bcdd6eaecc951}
 notify:
   webhook_url: ~               # 경보 수신기 Lambda URL(토큰 포함, 비밀값) — render 때 NOTIFY_WEBHOOK_URL로 주입(terraform output -raw alert_webhook_url)
   farm_webhook_url: ~
   format: json                 # 로컬과 같게 — 상관기(forensics/)가 json 본문을 읽음
 
 farm:
-  tunnel_endpoint: ~           # 팜 서브넷(10.0.3.0/24) 주소
+  tunnel_endpoint: 10.0.3.7    # 팜 서브넷(10.0.3.0/24) 주소
   persist: true                # 재부팅 뒤 자동으로 살아나야 함
   instance_type: m8i.large             # metal 또는 중첩 지원(C8i·M8i·R8i + NestedVirtualization=enabled) — 서울 리전 확인 후(local-aws-parity 3절)
   guest:
     cpus: 2
     disk_gb: 8                 # EC2 기본 루트 볼륨
-    base_image: ~               # 서버 AMI와 같은 serial의 클라우드 이미지(cloud-images.ubuntu.com/releases/noble/release-<serial>/)
+    base_image: /var/cache/ami/ami-080d70bfc072d03f1.qcow2   # 이웃 서버 AMI 루트 스냅숏 그대로(infra/aws/ami-to-farm.sh, 12/1) — 커널 -aws 등 이웃과 같은 디스크
+    meta: infra/aws/guest_meta.py   # EC2 모양: 이웃 IMDS를 긁어 디코이 값으로(팜 meta.py가 IMDSv2·DHCP로 답함)
     mirror_from: ~             # EC2 모드 에이전트는 IAM 역할을 씀 — 복사할 파일 없음
     mirror_files: []
     mirror_intercept: "*:80"   # 디코이에 프록시 파일이 없음 → 80을 투명하게 미러로
-    hw: aws                    # EC2처럼(DMI·NVMe·IMDS) — 미구현
+    hw: aws                    # EC2처럼(i440fx·DMI·CPU 이름·NVMe·ens5·UEFI·IMDSv2·DHCP, guest-run) — 12/1 구현
     cwagent_mode: ec2
     dns: 10.0.0.2                     # VPC 리졸버(10.0.0.2)
     apt_proxy: ""
     build_redirect: []
+
+# 차단 모드의 격리 방식(forensics/respond.py, 12/1): security_group = AWS 사고 대응 가이드(SG 교체) / deflect = Attivo Deflect 격리
+#   (그 서버의 새 아웃바운드를 전부 디코이로 — 경보 수신기·팜은 제외해 관리 채널을 남김. 로컬엔 보안 그룹이 없어 이것)
+response:
+  method: security_group
+  decoy: db-backup-01          # deflect 격리 때 아웃바운드가 닿을 디코이

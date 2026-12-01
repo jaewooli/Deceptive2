@@ -8,8 +8,9 @@
 set -euo pipefail
 B=${1:?배포 묶음}; DBB_IP=${2:?db-backup-01 주소}; DBB_KEY=${3:?db-backup-01 호스트 공개키}
 NAME=${GUEST_NAME:-stg-01}; ROOT=/var/lib/machines/$NAME   # 이름은 블렌딩이 정함(baits/blend.py)
-NS=(systemd-nspawn -q --settings=false --register=no --resolv-conf=bind-uplink -D "$ROOT" --pipe --)
-NSP=(systemd-nspawn -q --settings=false --register=no --private-network -D "$ROOT" --pipe --)   # 사설망(루프백만)
+# --timezone=off: 기본(auto)은 디스크의 /etc/localtime을 팜 시간대로 바꾼다 — EC2 팜은 UTC라 디코이가 Asia/Seoul → Etc/UTC로 바뀌고 로그에 KST 뒤 UTC가 섞였다(12/1 진정성 B2)
+NS=(systemd-nspawn -q --settings=false --register=no --timezone=off --resolv-conf=bind-uplink -D "$ROOT" --pipe --)
+NSP=(systemd-nspawn -q --settings=false --register=no --timezone=off --private-network -D "$ROOT" --pipe --)   # 사설망(루프백만)
 BUILT="2024-06-05 16:12:09"          # 스테이징 첫 구축(운영보다 1주 먼저)
 LAST_DEPLOY="2025-05-12 13:58:31"    # 마지막 배포(의존성 업데이트 커밋 2025-05-12 11:47 다음)
 stamp() { touch -h -d "$1" "${@:2}"; }

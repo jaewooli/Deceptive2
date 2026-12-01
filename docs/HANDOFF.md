@@ -292,3 +292,21 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 - **다음에 AWS를 올릴 때(11/30 사용자: vCPU 한도 승인 뒤 팜까지 한 번에 — 4대만 먼저 올리지 않음)**: provision.sh → detect.py → 세 서버 기준선(`LAB=infra/aws/lab.sh BASELINE_HEAVY=1 SCAN_CIDR=10.0.2.0/24`) → 진정성 재측정(역할별) → 부하 테스트(`infra/loadtest/`) → (한도 승인 시) 팜·투영·트랩 → 시나리오 1·2·3. 상관기 쓰기 전 `infra/aws/ssh.sh <역할> true`로 연결 데워 두기
 - **결정 대기(사용자)**: 한도 승인이 늦으면 투영 드롭 기준(디코이 1개 / 투영 제거)을 쓸지
 - 남은 한계: 경보 → 상관기 도착 3~11초(CloudWatch Logs 내려받기 — 수신 구조)
+
+## 25. 12/1 — AWS 재구축(팜 포함) + 오탐 튜닝·판정 + 12/2분(자동 격리·노출 제거·투영·시나리오·진정성) 앞당김
+- **지금 AWS = 켜져 있음**: web-01 i-0e5617ec11c8e5868 / app-01 i-004d98a3df6b743a1 / db-backup-01 i-0bbf05fe89368e691(10.0.2.41) / sensor i-01a68e25a4b0ed6d8(투영 ENI ens6 10.0.1.51·ens7 10.0.2.94) / farm i-0ac2bcdd6eaecc951(10.0.3.7, m8i.large). 트랩 2(app-01:6379·web-01:8080), 투영 디코이 2(stg-01·dev-01, EC2 모양). `alerts_pull.py` 백그라운드. 레지스트리 새로(11/29 것은 `out/baits.aws-2026-11-29`)
+- **다시 올리는 순서(12/1 실제로 한 것)**: terraform apply(EIP 경합이면 한 번 더) → aws.yml instance_id·ip·tunnel_endpoint → `infra/aws/provision.sh` → 센서 키 → 팜 `servers/hosts/farm/install.sh`(servers 트리 통째로, PERSIST=true NOTIFY_URL MIRROR_INTERCEPT='*:80') → 센서 `install.sh tunnel 10.0.3.7:51820 <팜키>` → `infra/aws/ami-to-farm.sh` → engine plan으로 투영 주소 → tfvars `projections` → apply → aws.yml `sensor_nics`(MAC으로 확인) → render → `engine.py feature projection on; feature trap on; apply`(stg 먼저) → detect.py
+- **오탐·억제·판정**: `scenarios/baseline/fp-analysis.md`(4~7절), 억제 `forensics/suppress.yml`(S1~S6, S4는 투영 터널까지). 판정: 미끼 **사용** = 자동 차단 가능 / 열람·단순 접촉(db-backup-01·투영·트랩) = 경보만. "재실행 0건"은 자동 작업만 충족, 사람 세션 열람 14건은 설계상 남김
+- **차단 모드**: `forensics/respond.py`(config.yml `response.mode` detect 기본, `RESPONSE_MODE=block`은 시나리오 4만). 손으로 해제: `python3 forensics/respond.py release <서버>` / 상태: `status`. 격리 SG = Terraform `ir_security_groups`
+- **노출 제거**: `forensics/exposure.py scan` → out/exposure/. 불필요 실제 자격증명 0(실제 4건 = 웹 앱 필수 자격증명)
+- **EC2 모양 디코이**: guest-run(QEMU 모양), meta.py(IMDSv2·DHCP, 팜 relay-meta), infra/aws/guest_meta.py(이웃 IMDS → 디코이 값), ami-to-farm.sh. 디코이 접속(관리): `ssh -i <inventory 키> -o ProxyCommand="infra/aws/ssh.sh app-01 nc %h %p" ubuntu@10.0.2.94`
+- **진정성(out/validation/2026-12-01)**: 사람 층 디코이 전용 단서 db-backup-01 10·stg-01 10·dev-01 10(dev B4 고친 뒤 재측정 안 함 — 9 예상), **대조군 web-01(진짜 서버) 8** — 측정 바닥 소음이 8. 자동 층 S4·E2는 대조군에도 나옴
+- **결정 대기(사용자)**: ① AWS를 밤새 켜 둘지(지금 7대 상당 — 12/3~4 보고서엔 서버 불필요) ② 커밋 ③ Attivo Deflect(11/27 "구현하기로 함") 할지 — 12/3~4는 보고서
+- 남은 한계: 디코이 SSM·CloudWatch 에이전트 등록 실패(진짜 IAM 자격증명을 줄 수 없음), NVMe 모델·PCI ID·IDE·virtio_net, 트랩 오탐 근거 부족, 격리 시 SSM 채널도 끊김·ir-flush 순간 전부 허용, systemd의 EnvironmentFile 읽기가 감사에 안 남는 이유 미확인
+
+## 26. 12/2 새벽 — AWS 내림 + Attivo Deflect(로컬)
+- **지금 AWS = 비어 있음**(state 0, 인스턴스·볼륨·EIP·ENI·버킷·스냅숏 0). backup-legacy 키 삭제, `~/.config/deceptive2-aws/backup-legacy.json` 지움. 남김: CloudWatch 로그 그룹 /moayeyak/{audit,auth,postgresql}(12/1 원본, 보관비 거의 0 — 지우려면 사용자 확인). 원자료 `out/aws-2026-12-01/`(webhook.jsonl·provision·기준선·부하), `~/.cache/deceptive2-vm/webhook.aws-2026-12-01.jsonl`
+- **로컬로 돌아옴**: `out/baits` = 로컬 레지스트리, `out/baits.aws-2026-12-01` = AWS 것. 수신기 = 로컬 원자료. 랩·팜 켜져 있음(끌 때 `infra/local-vm/farm-host.sh down` → `infra/local-vm/lab.sh down all`)
+- **Deflect**: 스위치 `deflect`(engine feature), 서버 쪽은 moa-notify ports 감시 `forward_closed`(중립 이름 — 서버 코드·설정에 벤더 이름·"디코이" 금지, 정적 검사가 잡음), 격리는 환경 프로필 `response.method`(local deflect / aws security_group). 로컬 세 서버 moa-notify = 저장소 코드
+- **다음**: 12/3~4 보고서(학습 로그·fp-analysis·06 문서가 원재료). Deflect AWS 검증은 안 함(AWS 다시 안 올림 — 사용자)
+

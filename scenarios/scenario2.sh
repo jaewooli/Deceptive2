@@ -22,7 +22,15 @@ set -u
 echo "  키 열람 (T1552.001)"
 grep -A2 backup-legacy ~/.aws/credentials >/dev/null 2>&1 || cat ~/.aws/credentials >/dev/null 2>&1 || true
 sleep 3
-# 키 사용(T1078.004)은 AWS에서만 — 로컬 placeholder 키로는 호출하지 않는다(네트워크·실제 자격증명 없음)
-echo "  (키 사용은 11/28 AWS — aws sts get-caller-identity 로 CloudTrail 2차 검증)"
 SESSION
+# 키 사용(T1078.004)은 AWS에서만(12/1) — 로컬 placeholder 키로는 호출하지 않는다. 공격자가 흔히 하는 첫 두 호출: 신원 확인 → 버킷 목록
+case "$LAB" in *aws*)
+  echo "  키 사용 (T1078.004): app-01에서 backup-legacy 프로필로 sts get-caller-identity → s3 ls"
+  timeout 90 "$LAB" ssh app-01 "sudo -u postgres -H bash -s" <<'USE'
+/snap/bin/aws --profile backup-legacy sts get-caller-identity >/dev/null 2>&1 || true
+/snap/bin/aws --profile backup-legacy s3 ls >/dev/null 2>&1 || true
+USE
+  ;;
+*) echo "  (키 사용은 AWS에서만 — LAB=infra/aws/lab.sh)" ;;
+esac
 echo "[시나리오2] 끝 — 호스트 1차 경보(감사, 파일=~postgres/.aws/credentials)를 run.sh 가 판정"

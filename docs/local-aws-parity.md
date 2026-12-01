@@ -18,7 +18,7 @@
 | 터널 엔드포인트 | 팜 서브넷 주소 | 10.0.2.2(VM에서 본 WSL2) | 같음 | 주소 |
 | 서브넷·라우터 | VPC(암묵적 라우터, TTL 안 줄임) | LAN 2개 + router VM(TTL 보정) | 로컬 전용 장치 | 로컬에만 |
 | MTU | 9001 | 1500 | 같음(구간 MTU를 읽음) | 자동 |
-| IMDS | 진짜 서버: AWS / 디코이: 팜이 흉내 | 없음 | 미구현 | AWS에서만 의미 |
+| IMDS | 진짜 서버: AWS / 디코이: 팜이 흉내 | 없음 | 12/1 구현(`servers/hosts/farm/guest/meta.py`, `infra/aws/guest_meta.py`) | AWS에서만 의미 |
 | 로컬 VM에만 손으로 둔 파일 | 없음(에이전트는 IAM 역할) | `/root/.aws` CloudWatch onPremise용 예시 키(infra/loadtest/README.md) | 같음 | `guest.mirror_files` — 빌드 때 진짜 서버에서 그대로 복사(11/23: 없어서 디코이 공통 베이스 실패) |
 | 디코이 출발 이미지·패치 | 서버 AMI serial + 이웃의 apt·unattended 시점 | 랩 VM이 쓴 이미지 파일 + 같은 시점 | 같음 | `guest.base_image`, 스냅숏은 블렌딩이 이웃에서 잼 |
 
@@ -46,3 +46,11 @@
 3. WSL2 팜 전환(`lab.sh farm-host up|down|check`, 기준선 저장, 정리 스크립트), farm VM 끔
 4. 디코이 VM 배치(stg·dev) → 검사 3종
 5. AWS 첫날 목록을 HANDOFF에 고정
+
+## 6. AWS 첫날 결과(12/1 — 4절 목록)
+1. 팜 m8i.large 중첩 가상화로 디코이 VM 2대 빌드·운영(빌드 1대 약 5분). 막힌 것: EC2 지역 미러 403·첫 부팅 /run/sshd·IMDS 버전 경로 — 고침
+2. EC2 모양: 디스크를 이웃 AMI 루트 스냅숏으로 → detect-virt `amazon`, DMI 한 줄(`Amazon EC2 t3.small/, BIOS 1.0 10/16/2017`), CPU 이름, NVMe(nvme0n1), ens5, MemTotal 1905MB가 이웃과 같음. **못 맞춘 것(한계)**: NVMe 모델("QEMU NVMe Ctrl")·PCI 제조사 ID(Red Hat/1234 vs Amazon)·00:01.1 IDE·NIC 드라이버 virtio_net(ena 흉내 불가)
+3. IMDSv2(v1 401·헤더 순서·Server EC2ws) + Ec2 데이터소스 → `cloud-id aws`, VPC DHCP 흉내(서버 .1·MTU 9001·임대 1시간). 빠진 것: 공인 IPv4·IAM 자격증명·서명된 신원 문서 → 디코이의 SSM·CloudWatch 에이전트가 등록·전송 실패를 반복(진짜 자격증명을 줄 수 없음)
+4. ENI 주소 → 센서 → 팜 정상(탐지 10경로 ○). 팜에만 networkd 외래 규칙 보존 설정이 빠져 두 번째 디코이를 만들 때 첫 디코이 응답 규칙이 지워졌음 — 고침
+5. 시간: nspawn 기본(`--timezone=auto`)이 디코이 시간대를 팜(UTC)으로 바꿈(로컬 팜은 KST라 안 보였음) — 고침. 시간 동기화는 이웃과 같이 169.254.169.123
+6. 역할별 진정성: 사람 층 단서 db-backup-01·stg-01·dev-01 각 10 vs **대조군 web-01(진짜 서버) 8** — `validation/README.md`

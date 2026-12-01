@@ -16,8 +16,9 @@ SC="$ROOT/scenarios/scenario${N}.sh"
 
 # 시나리오별 기대 탐지(경보 source)
 case "$N" in
-  1) EXPECT="감사 포트 sshd 세션 postgresql 터널 포렌식 체인" ;;
-  2) EXPECT="감사" ;;
+  1) EXPECT="감사 포트 sshd 세션 postgresql 터널 포렌식 체인"
+     "$CTL" "$ROOT/baits/engine.py" feature - status 2>/dev/null | grep -q '^deflect  *on' && EXPECT="$EXPECT 전환" ;;   # Attivo Deflect(12/1)
+  2) EXPECT="감사"; case "${LAB:-}" in *aws*) EXPECT="감사 AWS" ;; esac ;;   # AWS = CloudTrail → EventBridge 키 사용 경보(12/1)
   3) EXPECT="sshd 세션 감사" ;;
   *) echo "시나리오 번호는 1·2·3"; exit 1 ;;
 esac
@@ -36,22 +37,29 @@ fi
 "$CTL" "$ROOT/forensics/chain.py" watch >"$OUT/chain.$N.log" 2>&1 &
 CHW=$!
 echo "[run] 침투 체인 감시기 켬 (pid $CHW)"
-cleanup(){ for p in $COR $CHW; do kill "$p" 2>/dev/null || true; done; }
+# 차단 모드 판정기(forensics/respond.py — config.yml response.mode, 기본 detect = 격리 대상 판정만 기록). AWS에서만(보안 그룹 격리)
+RSP=""
+case "${LAB:-}" in *aws*) "$CTL" "$ROOT/forensics/respond.py" watch >"$OUT/respond.$N.log" 2>&1 & RSP=$!; echo "[run] 차단 모드 판정기 켬 (pid $RSP)" ;; esac
+cleanup(){ for p in $COR $CHW $RSP; do kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
 
 echo "[run] 시나리오 $N 실행"
 "$SC" 2>&1 | sed 's/^/  /'
 
 echo "[run] 비동기 경보 대기(engagement·포렌식·체인) …"
-sleep 18
-cleanup; COR=""; CHW=""
+case "${LAB:-}" in *aws*) sleep 35 ;; *) sleep 18 ;; esac   # AWS: CloudWatch Logs 내려받기 지연(3~11초) + EventBridge
+cleanup; COR=""; CHW=""; RSP=""
 
 n1=$(wc -l < "$SINK")
-last=$(( n1 - n0 + 5 ))
+last=$(( n1 - n0 ))   # 12/1: +5였을 때 시나리오 전 detect.py 트랩 시험이 체인 재구성에 섞임(같은 출발 서버·창 1800초)
 echo
 echo "========== 판정: 시나리오 $N (수신기 구간 ${n0}→${n1}, +$((n1-n0))줄) =========="
-EXPECT="$EXPECT" START="$n0" SINK="$SINK" "$CTL" - <<'PY'
-import json, os
+EXPECT="$EXPECT" START="$n0" SINK="$SINK" ROOT="$ROOT" "$CTL" - <<'PY'
+import json, os, sys
+sys.path.insert(0, os.environ["ROOT"] + "/forensics")
+import suppress
+from chain import Ctx
+ip2host = Ctx.load().ip2host
 sink=os.environ["SINK"]; start=int(os.environ["START"]); expect=os.environ["EXPECT"].split()
 rows=[]
 for i,ln in enumerate(open(sink,encoding="utf-8"),1):
@@ -59,9 +67,18 @@ for i,ln in enumerate(open(sink,encoding="utf-8"),1):
     try: b=json.loads(ln)["body"]
     except: continue
     rows.append(b)
-# source별 집계
+# 억제 규칙(forensics/suppress.yml, 12/1)에 맞는 경보는 탐지로 세지 않음 — 억제 후에도 탐지율이 유지되는지가 판정 대상
 from collections import Counter, defaultdict
-cnt=Counter(r.get("source") for r in rows)
+sup=Counter()
+kept=[]
+for r in rows:
+    m=suppress.match(r, ip2host)
+    if m: sup[m["id"]]+=1
+    else: kept.append(r)
+if sup: print("억제된 경보(탐지로 안 셈):", dict(sup))
+rows=kept
+# source별 집계
+cnt=Counter(r.get("source") or ("AWS" if str(r.get("content","")).startswith("[AWS]") else None) for r in rows)
 print("경보 source별:")
 for s,c in cnt.most_common():
     print(f"   {c:4}  {s}")

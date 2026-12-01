@@ -321,6 +321,15 @@ class SshSessionsTest(unittest.TestCase):
         self.assertIn("SHA256:AAA", ev[0]["result"])
         self.assertTrue(ev[0]["result"].startswith("로그인 성공"))
 
+    def test_end_line_alone_keeps_client_and_does_not_claim_preauth(self):
+        # 12/1 AWS: 감시가 재시작되기 전에 열린 관리 세션의 끝 줄만 보임 → 출발 "알 수 없음"·"인증 전 끊김"으로 경보였음
+        ev = self.feed(["2026-12-01T20:21:01.8+09:00 db-backup-01 sshd[1479]: Received disconnect from 127.0.0.1 port 48396:11: disconnected by user"])
+        self.assertEqual(len(ev), 1)
+        self.assertEqual(ev[0]["client"], "127.0.0.1:48396")
+        self.assertEqual(ev[0]["result"], "접속 끝(시작은 감시 전)")
+        ev = self.feed(["2026-12-01T20:21:01.8+09:00 db-backup-01 sshd[1480]: Disconnected from user backup 10.0.1.50 port 40000"])
+        self.assertEqual(ev[0]["client"], "10.0.1.50:40000")
+
     def test_retired_key_failure_carries_fingerprint(self):
         ev = self.feed([
             "2026-11-23T21:00:00.1+09:00 lt-decoy sshd[200]: Connection from 10.0.21.11 port 40001 on 10.0.20.15 port 22 rdomain \"\"",
@@ -466,3 +475,59 @@ class AuditFilesTest(unittest.TestCase):
                       + audit_ev(13, "user-cmd", 59, "ls", "/usr/bin/ls", [("/usr/bin/ls", "NORMAL", "0100755")]))
         self.assertEqual(len(ev), 1)
         self.assertIn("crontabs/deploy", ev[0]["result"])
+
+
+class DeflectTest(unittest.TestCase):
+    """Attivo Deflect(12/1): 닫힌 TCP 포트의 새 연결만 터널로, 한 번 열린 포트는 영구 제외, 스캔은 출발지별로 묶어 경보"""
+
+    def make(self, listening):
+        from unittest import mock
+        self.runs = []
+        def fake_run(cmd, *a, **k):
+            self.runs.append((cmd, k.get("input")))
+            return mock.Mock(returncode=0, stdout="", stderr="")
+        self.p = [mock.patch("subprocess.run", fake_run), mock.patch.object(mn, "listening_ports", lambda: set(listening)),
+                  mock.patch("builtins.open", mock.mock_open(read_data="{}")), mock.patch("os.replace"), mock.patch("os.path.exists", lambda x: False)]
+        for x in self.p:
+            x.start()
+        self.addCleanup(lambda: [x.stop() for x in self.p])
+        return mn.ForwardedPorts({"address": "10.0.20.10", "iface": "enp0s3", "ports": [{"port": 6379}], "forward_closed": True,
+                                  "closed_window": 0.2}, "app-01")
+
+    def nft_text(self):
+        return [i for c, i in self.runs if c[0].endswith("nft") and i][-1]
+
+    def test_rules_keep_open_ports_and_dnat_new_connections_only(self):
+        self.make({22, 5432})
+        t = self.nft_text()
+        self.assertIn("elements = { 22, 5432 }", t)
+        self.assertIn("tcp dport 6379 log prefix \"IN-FWD \"", t)          # 정해진 트랩 포트는 그대로(먼저)
+        self.assertIn("ct state new tcp dport != @keep dnat to 169.254.200.1", t)
+        self.assertLess(t.index("dport 6379"), t.index("@keep dnat"))
+
+    def test_port_once_open_is_never_deflected_again(self):
+        w = self.make({22})
+        with __import__("unittest").mock.patch.object(mn, "listening_ports", lambda: {22, 8000}):
+            w.next_check = 0
+            w.tick()
+        self.assertIn(8000, w.keep)
+        self.assertIn("22, 8000", self.nft_text())
+        with __import__("unittest").mock.patch.object(mn, "listening_ports", lambda: {22}):   # 서비스가 내려가도 제외 유지
+            w.next_check = 0
+            w.tick()
+        self.assertIn("22, 8000", self.nft_text())
+
+    def test_scan_is_one_alert_then_summary(self):
+        w = self.make({22})
+        line = "2026-12-01T23:50:00+09:00 lt-app kernel: [1.0] IN-FWC IN=enp0s3 OUT= SRC=10.0.21.11 DST=10.0.20.10 LEN=60 PROTO=TCP SPT=5{0} DPT={0} SYN"
+        ev = []
+        for port in (21, 23, 3306, 8443):
+            ev += w.feed(line.format(port))
+        self.assertEqual(len(ev), 1)
+        self.assertEqual(ev[0]["source"], "전환")
+        self.assertIn("10.0.20.10:21", ev[0]["result"])
+        __import__("time").sleep(0.25)
+        w.next_check = 0
+        s = w.tick()
+        self.assertEqual(len(s), 1)
+        self.assertIn("닫힌 포트 4개", s[0]["result"])

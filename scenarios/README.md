@@ -30,3 +30,9 @@ scenarios/run.sh <1|2|3>
 - ld.so.preload/cron.d 같은 루트 지속성은 디코이 backup 계정이 못 써서 시도만 engagement에 기록됨. 그 경로의 **쓰기 탐지**는
   `infra/checks/detect.py`가 진짜 서버에서 검증(안전한 생성·삭제, 이미 있으면 안 건드림)
 - 근거: `docs/plan-wbs.md` 5절, 커버리지 `docs/01-vendor-feature-map.md` 6절
+
+## 12/1~2 추가
+- `scenario4.sh` — 차단 모드(시나리오 4로만 검증): 미끼 키 A 사용 → 출발 서버 격리 → 확인 → 해제. AWS = 보안 그룹(내 IP→웹 200/000), 로컬 = Deflect 격리(web-01에서 본 app-01:22 호스트 키가 디코이 것으로). `LAB=infra/aws/lab.sh`면 AWS
+- `run.sh`: 억제 규칙에 맞는 경보는 탐지로 안 셈(억제 후 탐지율 유지 확인), AWS에선 차단 판정기(탐지 모드)를 같이 띄움, 시나리오 2는 AWS면 키 사용(CloudTrail)까지 기대, 시나리오 1은 `deflect` 스위치가 켜져 있으면 "전환" 기대
+- 기준선: cron·타이머 작업은 `run_cron`(systemd-run — 로그인 세션 없음 = 실제 cron의 auid unset), 오탐 낸 작업만 다시: `baseline/rerun-fp.sh`, 분석: `baseline/fp-analysis.md`
+

@@ -229,7 +229,9 @@ SSH_RULES = [   # (정규식, 처리) — OpenSSH 9.6. 키 지문은 LogLevel VE
     (re.compile(r"^Postponed publickey for (?P<user>\S+) from (?P<ip>\S+) port (?P<port>\d+)"), "try"),
     (re.compile(r"^Invalid user (?P<user>\S*) from (?P<ip>\S+) port (?P<port>\d+)"), "invalid"),
     (re.compile(r"^Connection closed by (?:(?:authenticating|invalid) user (?P<user>\S*) )?(?P<ip>\S+) port (?P<port>\d+) \[preauth\]"), "closed"),
-    (re.compile(r"^(?:Disconnected from|Received disconnect from|Connection reset by) "), "end"),
+    # 끝 줄에도 출발 주소가 있다 — 감시가 다시 시작돼 앞 줄을 못 본 접속도 출발을 안다(12/1: "알 수 없음"으로 경보)
+    (re.compile(r"^(?:Disconnected from|Received disconnect from|Connection reset by)"
+                r"(?: (?:user|authenticating user|invalid user) \S+)?(?: (?P<ip>[0-9A-Fa-f.:]+) port (?P<port>\d+))?"), "end"),
 ]
 
 
@@ -285,7 +287,8 @@ class SshSessions:
             elif kind == "invalid":
                 s["result"] = "없는 계정"
             elif kind in ("closed", "end"):
-                s["result"] = s["result"] or "인증 전 끊김"
+                # 이 접속의 첫 줄이 끝 줄이면 시작을 못 본 것(감시 재시작 전에 열린 세션) — "인증 전 끊김"이라고 단정하지 않는다(12/1)
+                s["result"] = s["result"] or ("인증 전 끊김" if kind == "closed" or len(s["lines"]) > 1 else "접속 끝(시작은 감시 전)")
                 return self._finish(pid)
             return []
         return []
@@ -331,7 +334,10 @@ class ForwardedPorts:
     이 서버 주소:포트 → (nftables DNAT) 터널 안 주소(169.254.200.1):포트 → 건너편이 다시 이 서버 주소로 DNAT.
     conntrack이 양쪽에서 되돌려 양 끝 모두 원래 주소를 본다(masquerade면 서비스가 중계를 드러냄).
     정책 규칙(ip rule)은 쓰지 않는다 — local 경로표 규칙을 옮겼더니 networkd 재시작 때 지워져 서버 전체가 먹통이 됨(11/22).
-    최악의 경우에도 넘기는 것만 꺼지고 서버는 멀쩡하다. 실제 프로그램이 그 포트를 쓰기 시작하면 그 포트만 빼고(양보) 알린다."""
+    최악의 경우에도 넘기는 것만 꺼지고 서버는 멀쩡하다. 실제 프로그램이 그 포트를 쓰기 시작하면 그 포트만 빼고(양보) 알린다.
+    forward_closed: 위의 정해진 포트에 더해 닫힌 TCP 포트 전부의 새 연결(SYN)을 같은 터널로 넘긴다(건너편에 그 포트의 서비스가
+    있으면 응답, 없으면 원래처럼 닫힘). 한 번이라도 LISTEN한 포트는 영구히 제외(서비스가 재시작하는 틈에 운영 연결을 넘기지 않게).
+    이 서버가 연 연결의 응답은 새 연결이 아니라 안 건드림. 출발지마다 첫 접촉은 바로, 나머지는 window초 동안 모아 한 건으로 알린다"""
 
     name = "ports"
 
@@ -345,6 +351,16 @@ class ForwardedPorts:
         self.table = cfg.get("table", "local_fwd")
         self.chain = cfg.get("ttl_chain", "LOCAL_FWD")
         self.ports = sorted(int(p["port"]) for p in cfg.get("ports", []))
+        self.closed = bool(cfg.get("forward_closed"))
+        self.closed_prefix = cfg.get("closed_prefix", "IN-FWC")
+        self.window = float(cfg.get("closed_window", 30))
+        self.burst = {}   # 출발지 → {"first": 시각, "ports": set, "n": 수, "ts": 첫 경보 시각}
+        self.keep = set()
+        try:   # 예전에 LISTEN한 적 있는 포트(재시작해도 기억 — 그 포트의 서비스가 잠깐 내려가 있어도 넘기지 않음)
+            self.keep = set(json.load(open("/var/lib/moa-notify/ports.json")).get("ever_open", []))
+        except (OSError, ValueError):
+            pass
+        self.keep |= listening_ports()
         self.released = set()
         self.next_check = 0
         self.next_heal = 0
@@ -415,24 +431,46 @@ class ForwardedPorts:
             self._ip("route", "replace", f"{self.inner}/32", "dev", self.tunnel, check=True)
         pre = [f"    iifname \"{self.iface}\" ip daddr {self.addr} tcp dport {p} log prefix \"{self.prefix} \" level info dnat to {self.inner}:{p}"
                for p in self.active()]
-        text = (f"table ip {self.table}\ndelete table ip {self.table}\ntable ip {self.table} {{\n  chain pre {{\n"
+        keep = sorted(self.keep - set(self.active()))
+        sets = ""
+        if self.closed:
+            # 닫힌 포트(지금도 예전에도 LISTEN 안 함)의 새 연결만. 로그는 SYN만, 초당 20개까지(스캔에 커널 로그가 넘치지 않게)
+            sets = f"  set keep {{ type inet_service; {'elements = { ' + ', '.join(map(str, keep)) + ' }' if keep else ''} }}\n"
+            pre += [f"    iifname \"{self.iface}\" ip daddr {self.addr} ct state new tcp dport != @keep tcp flags & (syn|ack) == syn "
+                    f"limit rate 20/second log prefix \"{self.closed_prefix} \" level info",
+                    f"    iifname \"{self.iface}\" ip daddr {self.addr} ct state new tcp dport != @keep dnat to {self.inner}"]
+        text = (f"table ip {self.table}\ndelete table ip {self.table}\ntable ip {self.table} {{\n{sets}  chain pre {{\n"
                 f"    type nat hook prerouting priority dstnat; policy accept;\n" + "\n".join(pre) + "\n  }\n}\n")
         r = subprocess.run(["/usr/sbin/nft", "-f", "-"], input=text, text=True, capture_output=True)
         if r.returncode:
             log.error("nft: %s", r.stderr.strip())
         self.apply_ttl()
-        log.info("넘기는 포트: %s", ", ".join(map(str, self.active())) or "-")
+        log.info("넘기는 포트: %s%s", ", ".join(map(str, self.active())) or "-",
+                 f" + 닫힌 포트 전부(제외 {len(keep)}개)" if self.closed else "")
         # 관리 쪽이 읽는 상태(양보한 포트는 여기서 다시 잡지 않는다 — 실제 서비스가 재시작하는 틈에 가로채면 운영 트래픽을 넘김)
         try:
             tmp = "/var/lib/moa-notify/ports.json.tmp"
             with open(tmp, "w") as f:
-                json.dump({"active": self.active(), "released": sorted(self.released)}, f)
+                st = {"active": self.active(), "released": sorted(self.released)}
+                if self.closed:   # 안 쓰는 서버엔 이 칸을 안 남긴다
+                    st["ever_open"] = sorted(self.keep)
+                json.dump(st, f)
             os.replace(tmp, "/var/lib/moa-notify/ports.json")
         except OSError as e:
             log.warning("ports.json: %s", e)
 
     def feed(self, line):
         m = RE_KLOG.match(line)
+        if m and self.closed and m.group("prefix") == self.closed_prefix:
+            src, dpt = m.group("src"), int(m.group("dpt"))
+            b = self.burst.get(src)
+            if b and time.monotonic() - b["first"] < self.window:
+                b["ports"].add(dpt); b["n"] += 1
+                return []
+            self.burst[src] = {"first": time.monotonic(), "ports": {dpt}, "n": 1, "ts": m.group("ts")}
+            return [{"host": self.host, "source": "전환", "client": f"{src}:{m.group('spt')}", "user": None, "database": None,
+                     "result": f"닫힌 포트 {m.group('dst')}:{dpt} 접촉(넘김)", "log_ts": m.group("ts"),
+                     "lines": [line.split(" kernel: ", 1)[-1][:300]]}]
         if not m or m.group("prefix") != self.prefix:
             return []
         return [{"host": self.host, "source": "포트", "client": f"{m.group('src')}:{m.group('spt')}", "user": None,
@@ -447,17 +485,32 @@ class ForwardedPorts:
         # 터널이 늦게 뜨거나 networkd가 "외래" 경로를 지워도 5초 안에 다시 건다(11/22 재부팅·networkd 재시작 시험)
         if now >= self.next_heal:
             self.next_heal = now + 5
-            if self.active() and os.path.exists(f"/sys/class/net/{self.tunnel}") and not (self.route_ok() and self.ttl_ok()):
+            if (self.active() or self.closed) and os.path.exists(f"/sys/class/net/{self.tunnel}") and not (self.route_ok() and self.ttl_ok()):
                 log.info("터널 경로 다시 설정")
+                self.apply()
+        out = []
+        if self.closed:
+            for src, b in list(self.burst.items()):
+                if now - b["first"] >= self.window:
+                    del self.burst[src]
+                    if b["n"] > 1:   # 첫 접촉 뒤에도 더 있었으면 한 건으로(스캔)
+                        ps = sorted(b["ports"])
+                        out.append({"host": self.host, "source": "전환", "client": src, "user": None, "database": None,
+                                    "result": f"닫힌 포트 {len(ps)}개·SYN {b['n']}개 {int(self.window)}초 동안(넘김) "
+                                              f"({', '.join(map(str, ps[:12]))}{' …' if len(ps) > 12 else ''})",
+                                    "log_ts": b["ts"], "lines": []})
+            new_open = listening_ports() - self.keep
+            if new_open:   # 새로 LISTEN한 포트는 영구 제외(서비스가 나중에 잠깐 내려가도 넘기지 않음)
+                self.keep |= new_open
                 self.apply()
         busy = listening_ports() & set(self.active())
         if not busy:
-            return []
+            return out
         self.released |= busy
         self.apply()
         ts = datetime.now().astimezone().isoformat(timespec="seconds")
-        return [{"host": self.host, "source": "포트", "client": "-", "user": None, "database": None,
-                 "result": f"{p} 실제 프로그램이 사용 시작 → 넘기기 중단", "log_ts": ts, "lines": []} for p in sorted(busy)]
+        return out + [{"host": self.host, "source": "포트", "client": "-", "user": None, "database": None,
+                       "result": f"{p} 실제 프로그램이 사용 시작 → 넘기기 중단", "log_ts": ts, "lines": []} for p in sorted(busy)]
 
 
 # ---------------------------------------------------------------- 페이로드 관문(핸드셰이크만 한 연결은 넘기지 않음)
@@ -492,7 +545,11 @@ class PayloadGate:
         ip("route", "replace", "local", "0.0.0.0/0", "dev", "lo", "table", str(self.rt))
         text = (f"table ip local_gate\ndelete table ip local_gate\ntable ip local_gate {{\n  chain pre {{\n"
                 f"    type filter hook prerouting priority mangle; policy accept;\n"
-                f"    iifname != \"lo\" tcp dport {self.port} tproxy to 127.0.0.1:{self.listen} meta mark set {self.mark} accept\n  }}\n}}\n")
+                f"    iifname != \"lo\" tcp dport {self.port} tproxy to 127.0.0.1:{self.listen} meta mark set {self.mark} accept\n"
+                # tproxy는 받을 소켓이 없으면 규칙을 건너뛴다(fail-open) → 데몬이 재시작하는 몇 초 동안 바깥 연결이 PG에 바로 닿아
+                # 핸드셰이크만 한 연결도 PG 로그에 남았다(12/1 AWS 기준선: needrestart가 moa-notify를 재시작 → report-sync 재접속이 경보).
+                # 그 사이엔 버린다(fail-closed) — 클라이언트의 SYN 재전송(1초·3초 뒤)이 새 관문에 닿는다
+                f"    iifname != \"lo\" tcp dport {self.port} drop\n  }}\n}}\n")
         r = subprocess.run(["/usr/sbin/nft", "-f", "-"], input=text, text=True, capture_output=True)
         if r.returncode:
             log.error("nft gate: %s", r.stderr.strip())

@@ -9,5 +9,5 @@ findmnt -rno SOURCE "$R" >/dev/null || { echo "$R 가 마운트돼 있지 않음
 install -d -m 0755 "$R/opt/moa-notify"; install -m 0644 "$py" "$R/opt/moa-notify/moa_notify.py"
 install -d -m 0700 "$R/etc/moa-notify" "$R/var/lib/moa-notify"; install -m 0600 "$cfg" "$R/etc/moa-notify/config.json"
 install -m 0644 "$unit" "$R/etc/systemd/system/moa-notify.service"
-systemd-nspawn -q --settings=false --register=no --private-network -D "$R" --pipe -- systemctl enable moa-notify >/dev/null 2>&1
+systemd-nspawn -q --settings=false --register=no --timezone=off --private-network -D "$R" --pipe -- systemctl enable moa-notify >/dev/null 2>&1
 echo "moa-notify 설치: $n"

@@ -11,3 +11,8 @@ print_acts: 5                # 콘솔에 사건마다 보여 줄 활동 수(전�
 recover_lookback: 10          # 연결이 이미 끝났을 때 감사 기록을 거슬러 볼 여유(경보 받은 뒤 지난 시간 + 이 값)
 tarpit_ms: 2000              # 팜 투영 연결 수립 지연(SYN+ACK만). 11/24: 경보→수집기 0.7초, 실패한 ssh 0.28초 → 2초면 연결 중에 도착
 chain_window_seconds: 1800       # 침투 체인: 세션을 모르는 경보(디코이 접촉)를 같은 출발 서버의 최근 체인에 붙이는 시간(chain.py)
+# 차단 모드(forensics/respond.py, 12/1) — 기준선 오탐 0건 유형(미끼 값의 사용)에만. detect = 판정만 기록, block = 출발 회사 서버 보안 그룹 격리
+response:
+  mode: detect                 # 기본은 탐지 모드(plan-wbs 3절 5번: 차단 모드는 시나리오 4로만 검증)
+  wait_forensics_seconds: 15   # 격리 전 포렌식 스냅숏을 기다리는 최대 시간(격리하면 SSM 관리 채널도 끊김)
+  flush_seconds: 2             # ir-flush(추적 해제) 뒤 ir-isolation까지

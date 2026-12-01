@@ -1,0 +1,44 @@
+# 경보 억제 규칙(12/1, plan-wbs 5절 "오탐 튜닝") — 관리 쪽에만 둔다(서버엔 안 올라감).
+#   이유(12/1 사용자 결정): 서버 설정에 "clamscan·cron은 무시" 같은 규칙이 있으면 공격자가 읽고 우회법(cron으로 읽기)을 안다.
+#   서버 moa-notify는 지금처럼 전부 보내고, 원자료(webhook.jsonl)엔 그대로 남는다. 억제는 사람에게 가는 판단(체인·포렌식·시나리오 판정)에서만.
+# 원칙: 규칙마다 근거 = 기준선에서 그 오탐을 낸 작업(scenarios/baseline/fp-analysis.md). 근거 없는 규칙은 넣지 않는다.
+#   사람의 로그인 세션(auid 있음)에서 연 것은 억제하지 않는다 — 공격자와 같은 모양이라 억제하면 탐지도 사라진다(그 유형은 "경보만")
+# 바꾸면 기준선 오탐 작업 재실행 + 시나리오 1·2·3 재실행(회귀). 단위 테스트: forensics/tests/test_suppress.py
+#
+# match 필드(모두 맞아야 억제): host·source(값 또는 목록), exe·cmd·result(정규식), auid("unset" = 로그인 세션 없음 — cron·타이머·서비스),
+#   uid, paths(정규식 — 경보의 모든 경로가 맞아야), from(출발 주소가 이 회사 서버), client(정규식 — 출발 그대로), user(null = 인증 시도 없음)
+rules:
+  - id: S1-app01-s3-backup-cron
+    why: app-01 postgres crontab의 S3 백업(~/bin/backup-s3.sh)이 awscli로 ~/.aws/credentials를 매번 읽음(자격증명 탐색 순서상 IMDS 역할보다 파일이 먼저)
+    evidence: fp-analysis.md A5
+    match: {source: 감사, host: app-01, exe: '^/snap/aws-cli/', auid: unset, uid: postgres}
+
+  - id: S2-clamscan-daily-cron
+    why: 세 서버 공통 매일 03:17 전체 검사(servers/base/clamav/clamav-scan.cron)가 파일 내용을 전부 엶
+    evidence: fp-analysis.md A9 (11/21 결정 — 세 서버 같음)
+    match: {source: 감사, exe: '^/usr/bin/clamscan$', auid: unset, uid: root}
+
+  - id: S3-home-backup-cron
+    why: root cron 홈 디렉터리 백업(tar → /var/backups/home-*)이 ~/.ssh·~/.aws 안 파일을 읽음
+    evidence: fp-analysis.md A7
+    match: {source: 감사, exe: '^/usr/bin/tar$', cmd: '^tar czf /var/backups/home-', auid: unset, uid: root}
+
+  - id: S4-internal-scan-from-app01
+    why: 관리자의 월 1회 내부망 점검 nmap(app-01에서 10.0.2.0/24)이 디코이 포트를 두드림. 인증 시도 없는 접촉만(사용자 이름이 실리면 경보)
+    evidence: fp-analysis.md A10
+    tradeoff: app-01을 장악한 공격자의 포트 정찰도 같은 모양이라 같이 억제된다 — 그다음 로그인 시도(사용자 이름)는 경보. 이 유형은 자동 차단 대상 아님
+    # 12/1 밤: 투영 디코이(dev-01, 팜 터널 경보 — host farm)도 같은 nmap에 15건 → 같은 규칙으로(투영은 경보 host가 팜)
+    # 12/1 밤: Deflect(전환 — 운영 서버의 닫힌 포트가 트랩으로) 경보도 같은 점검에서 난다
+    match: {host: [db-backup-01, farm, web-01, app-01], source: [sshd, postgresql, 관문, 터널, 전환], from: app-01, user: null}
+
+  - id: S5-decoy-pg-local-maintenance
+    why: 디코이의 unattended-upgrades → needrestart가 PostgreSQL을 재시작하면 pg_ctlcluster가 로컬 소켓으로 template1에 접속(peer 인증). 디코이 PG 경보 조건이 "모든 접속"(11/20)이라 걸림
+    evidence: fp-analysis.md D1 (12/1 AWS 기준선 — 20:26:40 postgresql@16-main 재시작 직후 [local] 접속 10여 건)
+    tradeoff: 로컬 소켓 접속은 디코이 안에 이미 셸이 있어야 가능 — 그 로그인 자체가 sshd·세션 경보로 먼저 잡힌다
+    match: {host: db-backup-01, source: postgresql, client: '^\[local\]$'}
+
+  - id: S6-decoy-admin-via-ssm
+    why: 관리 접속은 SSM Session Manager 위 SSH(02-infra 3절) — 디코이 sshd에는 127.0.0.1 출발로 보인다(SSM 에이전트가 넘김). 관리자의 디코이 점검(D5)
+    evidence: fp-analysis.md D5 (12/1 AWS 기준선 — 127.0.0.1 로그인 성공 키 = 관리 키, 그 세션 요약)
+    tradeoff: 네트워크 공격자는 127.0.0.1에서 올 수 없다. 디코이 안에서 localhost로 다시 ssh하는 경우만 같이 억제됨(이미 디코이 안 — 먼저 경보)
+    match: {host: db-backup-01, source: [sshd, 세션], client: '^127\.0\.0\.1(:|$)'}

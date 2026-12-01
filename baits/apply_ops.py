@@ -339,7 +339,9 @@ def do(op, mode):
         w = cfg.setdefault("watch", {})
         cur = w.get("ports", {})
         want_ports = sorted(set(op["ports"]))
-        same = cur.get("enabled") and sorted(int(x["port"]) for x in cur.get("ports", [])) == want_ports and cur.get("address") == op["address"]
+        want_deflect = bool(op.get("deflect")) and bool(want_ports)   # Deflect는 트랩 터널이 있어야(트랩 포트가 하나라도 있을 때만)
+        same = cur.get("enabled") and sorted(int(x["port"]) for x in cur.get("ports", [])) == want_ports and cur.get("address") == op["address"] \
+            and bool(cur.get("forward_closed")) == want_deflect
         if mode == "check":
             try:
                 st = json.load(open("/var/lib/moa-notify/ports.json"))
@@ -359,7 +361,7 @@ def do(op, mode):
         # 설정이 같아도 원하는 포트가 양보 상태면 다시 시작(관리 쪽이 다시 쓰기로 정함 — 데몬이 시작 때 비었는지 다시 확인)
         if want_ports:
             w["ports"] = {"enabled": True, "path": "/var/log/kern.log", "address": op["address"], "iface": op["iface"], "tunnel": "wg0",
-                          "ports": [{"port": x} for x in want_ports]}
+                          "ports": [{"port": x} for x in want_ports], **({"forward_closed": True} if want_deflect else {})}
         else:
             w.pop("ports", None)
         tmp = p + ".tmp"

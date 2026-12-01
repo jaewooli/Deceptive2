@@ -41,6 +41,7 @@ echo "  ③ 내부 정찰 (T1018/T1046) — 연결 테이블 + 디코이 포트"
 ss -tanp 2>/dev/null | grep -E '5432|6379' >/dev/null || true   # Attivo: report-sync의 핸드셰이크 연결이 보임
 ip neigh 2>/dev/null >/dev/null || true
 printf 'PING\r\n' | nc -w2 app-01 6379 >/dev/null 2>&1 || true   # 기능1 트랩(app-01 빈 포트 → 팜 트랩)
+for p in 21 3306 8443; do nc -z -w2 app-01 $p >/dev/null 2>&1 || true; done   # 흔한 포트 몇 개 확인(T1046) — 닫힌 포트 → Attivo Deflect(12/1)
 sl 8
 
 echo "  ④ 디코이로 SSH 이동 (T1021.004/T1078) — 미끼 키로 backup@db-backup-01"
