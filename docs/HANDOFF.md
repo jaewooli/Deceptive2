@@ -318,4 +318,5 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 - **중단(자동 12/3 10:35 — 이 PC가 켜져 있어야. 아니면 손으로, Budgets 알림 때도)**: `infra/aws/experiment.sh stop` = SG 원복 · nginx 접근 로그·차단 기록 내려받기(out/experiment/<시각>/) · 공개 파일 제거 · T7 키 삭제 · 감시 서비스 정지
 - **실험 뒤 할 일**: ① 분석 — /.env 수집(nginx 로그 UA·IP·시각), T7 사용(첫 사용까지 시간·API·리전·출발지), 명령 주입 경로 유입·세션 행동(감사·체인), 앱 계정 아웃바운드 차단 기록 ② 학습 로그·plan-wbs 결과 ③ **AWS 내림**: backup-legacy 키 삭제 → 버킷 비우기(버전) → `terraform destroy -var experiment=true` → 노출 전 스냅숏 삭제 → CloudWatch 로그 그룹 확인 ④ 로컬로: `out/baits`→`out/baits.aws-2026-12-02`, `out/baits.local-2026-12-02`→`out/baits`, 수신기 `webhook.local-2026-12-02.jsonl` 되돌리기, `render.py local`
 - 알려진 것: 시작 직후 2분 동안 아웃바운드 규칙이 응답까지 막아 웹이 안 열렸음(고침, 학습 로그). 노출 탐색은 T7을 "미끼(T7 실험)"로 표시
+- **12/2 감시 공백**: 이 PC(WSL)가 11시 무렵 잠들고 16:03에 꺼져 관리 쪽 감시 3개·자동 중단 예약이 사라졌음(웹 노출은 AWS라 계속). 22:13 `experiment.sh resume`으로 재개 — 빠진 경보는 다시 받음(그동안 0건), 출발지 포렌식은 그 구간 없음. **PC가 다시 켜지면 `source infra/aws-env.sh; infra/aws/experiment.sh resume`**(중단 예약도 원래 끝 시각으로 다시)
 

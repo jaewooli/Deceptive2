@@ -5,6 +5,7 @@
 #   infra/aws/experiment.sh start    # 체크리스트 → 노출 → 24시간 뒤 자동 stop 예약
 #   infra/aws/experiment.sh stop     # 중단 스위치: 보안 그룹 원복 · 공개 파일 제거 · T7 키 삭제 · 원자료 내려받기 (Budgets 알림 때도 이것)
 #   infra/aws/experiment.sh status
+#   infra/aws/experiment.sh resume   # PC가 잠들었거나 다시 켜졌을 때: 빠진 경보 받기 + 감시 재개 + 중단 예약 다시
 # 전제: terraform apply -var experiment=true(T7 사용자 receipt-uploader, 다중 리전 추적), provision 끝, 실험 동안 관리 쪽이 켜져 있음
 #   (alerts_pull --trail, forensics/correlate.py·chain.py watch — 차단 모드는 detect: 격리하면 관찰이 끝남)
 # 노출 = web-01 80/443 ← 0.0.0.0/0 + nginx가 /srv/app/public을 먼저 내주는 흔한 설정 + public/.env(영수증 S3 업로드용 옛 키 = T7, 권한 0)
@@ -128,6 +129,31 @@ PY
     python3 "$A/alerts_pull.py" --since 30 --once >/dev/null 2>&1 || true   # 마지막 경보까지 받고 수집기 정지
     systemctl --user stop exposure-pull 2>/dev/null || true
     echo "중단 끝 — 원자료 $d (분석: forensics/suppress.py report, $d/nginx-access.log)" ;;
+  resume)   # 이 PC가 잠들었거나 꺼졌다 켜졌을 때(12/2 16:03 WSL 종료로 감시·중단 예약이 사라졌음): 빠진 경보 다시 받기 + 감시 재개 + 원래 끝 시각에 중단 예약
+    st="$OUT/state.json"; [ -f "$st" ] || { echo "실험 상태 없음"; exit 2; }
+    start=$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("effective_start") or d["started"])' "$st")
+    end=$(python3 -c 'import json,sys,datetime as t;d=json.load(open(sys.argv[1]));print((t.datetime.fromisoformat(d["started"])+t.timedelta(hours=d["hours"])).strftime("%Y-%m-%d %H:%M:%S"))' "$st")
+    mins=$(( ( $(date +%s) - $(date -d "$start" +%s) ) / 60 + 5 ))
+    TG=$(tf experiment | python3 -c 'import json,sys;print(json.load(sys.stdin)["trail_log_group"])')
+    envs=(--setenv=AWS_CONFIG_FILE="$AWS_CONFIG_FILE" --setenv=AWS_SHARED_CREDENTIALS_FILE="$AWS_SHARED_CREDENTIALS_FILE" --setenv=AWS_PROFILE="$AWS_PROFILE" --setenv=AWS_REGION="$AWS_REGION")
+    P=$HOME/.cache/deceptive2-ctl/bin/python3
+    say "빠진 경보 다시 받기(실험 시작부터 ${mins}분 — 이미 받은 것은 ID로 거름)"
+    python3 "$A/alerts_pull.py" --since "$mins" --trail "$TG" --once
+    say "감시 재개(출발지 포렌식은 경보 순간에만 — 꺼져 있던 동안 것은 못 되살림)"
+    for u in exposure-pull exposure-correlate exposure-chain; do systemctl --user stop "$u" 2>/dev/null || true; systemctl --user reset-failed "$u" 2>/dev/null || true; done
+    systemd-run --user --unit=exposure-pull "${envs[@]}" python3 "$A/alerts_pull.py" --since 5 --trail "$TG" >/dev/null
+    systemd-run --user --unit=exposure-correlate "${envs[@]}" "$P" "$ROOT/forensics/correlate.py" watch >/dev/null
+    systemd-run --user --unit=exposure-chain "${envs[@]}" "$P" "$ROOT/forensics/chain.py" watch >/dev/null
+    say "중단 예약 = 원래 끝 시각 $end"
+    systemctl --user stop exposure-stop.timer 2>/dev/null || true
+    systemd-run --user --unit=exposure-stop --on-calendar="$end" "${envs[@]}" "$ROOT/infra/aws/experiment.sh" stop >/dev/null
+    python3 - "$st" <<'PY'
+import json, sys, datetime
+d = json.load(open(sys.argv[1])); d.setdefault("gaps", []).append({"resumed": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+  "note": "관리 쪽 감시가 꺼져 있던 구간 — 경보는 다시 받음, 출발지 포렌식은 없음"})
+json.dump(d, open(sys.argv[1], "w"), ensure_ascii=False)
+PY
+    ;;
   status)
     cat "$OUT/state.json" 2>/dev/null || echo "실험 상태 없음"
     sg=$(web_sg); aws ec2 describe-security-groups --group-ids "$sg" --query 'SecurityGroups[0].IpPermissions[].[FromPort,IpRanges[].CidrIp]' --output text
