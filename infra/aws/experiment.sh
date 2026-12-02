@@ -43,7 +43,7 @@ check(){
   "$A/ssh.sh" web-01 "sudo nft list table ip app_egress >/dev/null 2>&1 && echo '  규칙 있음' || echo '  규칙 없음'
     sudo -u deploy timeout 5 curl -s -o /dev/null -w '  deploy → 인터넷 %{http_code}\n' https://checkip.amazonaws.com || echo '  deploy → 인터넷 막힘'
     sudo -u deploy timeout 5 curl -s -o /dev/null -w '  deploy → IMDS %{http_code}\n' http://169.254.169.254/ || echo '  deploy → IMDS 막힘'
-    sudo -u deploy timeout 5 bash -c 'exec 3<>/dev/tcp/db-backup-01/22' && echo '  deploy → VPC(db-backup-01:22) 열림' || echo '  deploy → VPC 막힘(!)'"
+    sudo -u deploy timeout 5 bash -c 'exec 3<>/dev/tcp/app-01/5432' && echo '  deploy → VPC(app-01:5432) 열림' || echo '  deploy → VPC 막힘(!)'   # 디코이를 건드리면 실험 중 시험 경보가 섞임(12/2)"
   say "③ 위생 재점검(불필요한 실제 자격증명)"
   "$HOME/.cache/deceptive2-ctl/bin/python3" "$ROOT/forensics/exposure.py" scan web-01 | grep -E "노출|실제 " || true
   say "T7 사용자·추적"
