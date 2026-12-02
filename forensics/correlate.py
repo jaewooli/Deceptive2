@@ -62,12 +62,26 @@ def env():
     if not getattr(env, "asked", False):   # 디코이 서버의 hostname(경보 host 필드) — 처음 한 번
         env.asked = True
         decoys = yaml.safe_load((ROOT / "out" / "baits" / "inventory.yml").read_text())["all"]["children"].get("decoys", {}).get("hosts", {})
+        # 알아낸 hostname은 환경별(out/baits)로 저장해 다시 쓴다 — 상관기를 띄울 때마다 디코이에 관리자 로그인이 쌓이면
+        # "사용이 멈춘 옛 서버" 서사와 어긋난다(12/2 실험: 다시 띄운 상관기가 디코이 auth.log에 새 로그인을 남김)
+        cache_f = ROOT / "out" / "baits" / "decoy_hostnames.json"
+        try:
+            cache = json.loads(cache_f.read_text())
+        except (OSError, ValueError):
+            cache = {}
+        for h in list(decoys):
+            ip = v.get(f"ip:{h}")
+            if ip and cache.get(h, {}).get("ip") == ip and cache[h].get("hostname"):
+                DECOY_NAMES[cache[h]["hostname"]] = ip
+                decoys.pop(h)
         for h in decoys:
             try:
                 n = subprocess.run(paths.transport(h, dest), shell=True, input="hostname\n", capture_output=True, text=True,
                                    timeout=20).stdout.strip()
                 if n and v.get(f"ip:{h}"):
                     DECOY_NAMES[n] = v[f"ip:{h}"]
+                    cache[h] = {"hostname": n, "ip": v[f"ip:{h}"]}
+                    cache_f.write_text(json.dumps(cache, ensure_ascii=False))
             except subprocess.TimeoutExpired:
                 pass
     return v, dest, ip2host, name2host, reg
