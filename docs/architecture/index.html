@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deceptive-2 아키텍처 — 기술 스위치 조합</title>
+<style>
+:root{--bg:#fafafa;--fg:#1a1a1a;--muted:#666;--on:#2e7d32;--line:#ddd}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Noto Sans KR','Malgun Gothic',sans-serif}
+main{max-width:1640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0}
+p{color:var(--muted);margin:4px 0 12px}
+.flags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;background:#fff;font-size:14px}
+label.on{border-color:var(--on);background:#e8f5e9}
+.btns button{margin-right:6px;padding:6px 12px;border-radius:8px;border:1px solid #bbb;background:#fff;cursor:pointer}
+img{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+code{font-size:13px}
+</style></head><body><main>
+<h1>Deceptive-2 아키텍처 — 기술 스위치 조합</h1>
+<p>미끼 엔진의 벤더 기술 스위치(<code>baits/engine.py feature</code>)를 켜고 끄면 그 조합의 아키텍처가 보입니다. 서로 다른 그림 <b>96가지</b>(2⁷ = 128, Deflect는 트랩 위에서만 동작).</p>
+<div class="flags" id="flags"></div>
+<div class="btns"><button id="all">전부 켬</button><button id="none">전부 끔</button> <code id="file"></code></div>
+<p id="note"></p>
+<img id="img" alt="">
+</main>
+<script>
+const F = [["B", "breadcrumbs", "맥락 기반 미끼", "Illusive"], ["T", "trap", "트랩 중계", "Illusive"], ["C", "conntable", "연결 테이블 미끼", "Attivo"], ["P", "projection", "투영", "Acalvio"], ["E", "engagement", "행동 기록", "Attivo"], ["F", "forensics", "출발지 포렌식", "Illusive"], ["D", "deflect", "Deflect", "Attivo"]];
+const state = {}; F.forEach(f => state[f[0]] = true);
+const box = document.getElementById('flags');
+F.forEach(([k, name, ko, vendor]) => {
+  const l = document.createElement('label'); const c = document.createElement('input');
+  c.type = 'checkbox'; c.checked = true; c.dataset.k = k;
+  c.onchange = () => { state[k] = c.checked; draw(); };
+  l.append(c, document.createTextNode(`${ko} · ${vendor} (${name})`)); box.append(l);
+});
+function draw() {
+  const eff = Object.assign({}, state); if (!eff.T) eff.D = false;
+  const bits = F.map(f => eff[f[0]] ? '1' : '0').join('');
+  document.getElementById('img').src = `arch-${bits}.svg`;
+  document.getElementById('file').textContent = `arch-${bits}.svg`;
+  document.getElementById('note').textContent = (state.D && !state.T) ? 'Deflect는 트랩 터널 위에서만 동작 — 트랩이 꺼져 있어 Deflect를 끈 그림과 같습니다.' : '';
+  box.querySelectorAll('label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+}
+function setAll(v) { box.querySelectorAll('input').forEach(c => { c.checked = v; state[c.dataset.k] = v; }); draw(); }
+document.getElementById('all').onclick = () => setAll(true);
+document.getElementById('none').onclick = () => setAll(false);
+draw();
+</script></body></html>
