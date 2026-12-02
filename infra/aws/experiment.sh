@@ -121,10 +121,14 @@ PY
     cp "$OUT/state.json" "$d/" 2>/dev/null || true
     say "공개 파일 제거 · nginx 원래대로"
     "$A/ssh.sh" web-01 "sudo sh -c 'rm -f /srv/app/public/.env; [ -f /var/backups/nginx-moayeyak.orig ] && cp -p /var/backups/nginx-moayeyak.orig /etc/nginx/sites-available/moayeyak && nginx -t 2>/dev/null && systemctl reload nginx'" || true
+    if [ "${KEEP_T7:-0}" = 1 ]; then   # 12/2 사용자: 수집된 키는 살려 두고 늦게 오는 사용을 관찰(감시는 전부 AWS 쪽 — 서버·이 PC 없이 기록)
+      say "T7 키 유지(KEEP_T7=1) — 사용 기록: CloudTrail 다중 리전 → CloudWatch Logs, EventBridge → 수신기. 나중에 alerts_pull.py --since <분> --trail로 받음"
+    else
     say "T7 키 삭제(실험 끝 — destroy 전에도 필요)"
     for k in $(aws iam list-access-keys --user-name "$T7" --query 'AccessKeyMetadata[].AccessKeyId' --output text 2>/dev/null); do
       aws iam delete-access-key --user-name "$T7" --access-key-id "$k" && echo "  삭제 $k"; done
     rm -f "$CFG/$T7.json"
+    fi
     systemctl --user stop exposure-stop.timer exposure-correlate exposure-chain 2>/dev/null || true
     python3 "$A/alerts_pull.py" --since 30 --once >/dev/null 2>&1 || true   # 마지막 경보까지 받고 수집기 정지
     systemctl --user stop exposure-pull 2>/dev/null || true
