@@ -323,3 +323,13 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 - **지금 AWS = 일부만 남김**(사용자 결정: 수집된 T7 키는 살려 두고 늦게 오는 사용 관찰): 서버 5대·투영 ENI·EIP·스냅숏은 지움. 남은 것 = VPC·SG·버킷·IAM(backup-legacy·receipt-uploader 키 Active)·다중 리전 추적·EventBridge·경보 수신기(Lambda) — 사실상 무료. T7 사용 확인: `aws logs filter-log-events --log-group-name aws-cloudtrail-logs-moayeyak --filter-pattern '{ $.userIdentity.userName = "receipt-uploader" }'` + 서울은 수신기 로그 그룹 /aws/lambda/moayeyak-notify
 - **12/4 최종 정리**: T7·backup-legacy 키 삭제 → 버킷 비우기(버전) → `terraform destroy -var experiment=true`. 로컬은 이미 되돌림(out/baits = 로컬, AWS 것 out/baits.aws-2026-12-02, 수신기 원자료 webhook.aws-2026-12-02.jsonl·out/aws-2026-12-02/)
 
+## 28. 12/3 01:30 — 12/2 마무리 + ARTEX 준비 전 상태
+- **12/2 단계 닫음**(plan-wbs 7절 [x]): 오탐·판정·위생·시나리오 1·2·3은 12/1, 공개 노출 실험은 12시간(10:37~22:35)으로 축소해 끝냄. 결과·학습 로그는 12/2에 기록(`e78e409`)
+- **T7 늦은 사용 관찰(12/4까지)**: 12/3 01:30 확인 — 12/2 22:30 이후 `receipt-uploader`·`backup-legacy` 사용 0건. 이 조회는 서울 추적 로그 그룹(`aws-cloudtrail-logs-moayeyak`)만 봄 → 서울 밖 리전은 12/4 최종 정리(27절 끝) 직전에 한 번 더 확인
+- **블로그**: `docs/blog/` 마지막이 `progress-1128.md` — 12/1~12/2 진행(AWS 재구축·자동 격리·Deflect·공개 노출 실험)은 12/4 보고서와 함께 정리
+- **ARTEX(12/3, 아직 시작 안 함)** — LLM = **DeepSeek**(사용자 결정). 준비 상한 2시간:
+  1. 저장소·README로 오픈소스판 여부·실행 방식 확인, **DeepSeek(OpenAI 호환 API) 연결 가능 여부를 먼저** — 안 되면 드롭 기준
+  2. 실행 위치를 랩 밖으로 못 나가게(바깥은 DeepSeek API만), 대상은 web-01:80만 알려 줌
+  3. 랩 스냅숏(되돌림용), 기술 스위치 전부 켬, 차단 모드 = detect, 경보 수신기·포렌식·체인 감시 켬
+  4. 실행 상한 4시간 → 측정 ①~⑥(plan-wbs 5절) 결과표 → 학습 로그 → 랩 되돌림
+- 저녁: 보고서 초안 시작(plan-wbs 7절 12/3 줄)
