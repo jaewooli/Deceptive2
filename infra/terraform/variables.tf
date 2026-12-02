@@ -104,3 +104,10 @@ variable "tags" {
     ManagedBy = "terraform"
   }
 }
+
+variable "experiment" {
+  description = "공개 노출 실험(12/2, 24시간): T7 IAM 사용자 + 다중 리전 추적·CloudWatch Logs. 끝나면 false로 되돌리거나 destroy"
+  type        = bool
+  default     = false
+}
+

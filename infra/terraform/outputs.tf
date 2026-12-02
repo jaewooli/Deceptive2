@@ -76,3 +76,9 @@ output "ir_security_groups" {
   description = "차단 모드 격리용(forensics/respond.py) — ① flush(추적 해제) ② isolation(규칙 없음)"
   value       = module.security.ir_sg_ids
 }
+
+output "experiment" {
+  description = "공개 노출 실험 — T7 사용자·추적 로그 그룹(실험 아닐 땐 null)"
+  value       = var.experiment ? { user = aws_iam_user.experiment[0].name, trail_log_group = module.cloudtrail.trail_log_group } : null
+}
+

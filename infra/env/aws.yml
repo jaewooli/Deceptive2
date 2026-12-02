@@ -14,18 +14,18 @@ access:
   run_py: "{root}/infra/aws/ssh.sh {host} 'sudo python3 -'"   # 출발지 포렌식 수집기(표준입력, tty 없음)
   run_decoy: ~                 # 투영 디코이 안쪽: 회사 서버에 SSM으로 들어가 그 서버에서 디코이로 ssh
 hosts:
-  web-01: {group: company, instance_id: i-0e5617ec11c8e5868}
-  app-01: {group: company, instance_id: i-004d98a3df6b743a1}
-  db-backup-01: {group: decoys, instance_id: i-0bbf05fe89368e691, ip: 10.0.2.41}
-  sensor: {group: sensors, instance_id: i-01a68e25a4b0ed6d8}
-  farm: {group: farms, instance_id: i-0ac2bcdd6eaecc951}
+  web-01: {group: company, instance_id: i-0acce2a859da45c5f}
+  app-01: {group: company, instance_id: i-0ed255eac1f85a40c}
+  db-backup-01: {group: decoys, instance_id: i-0e8970a5e8e900acd, ip: 10.0.2.77}
+  sensor: {group: sensors, instance_id: i-02b54c92a2c779dfc}
+  farm: {group: farms, instance_id: i-082a39b2d8021e6ba}
 notify:
   webhook_url: ~               # 경보 수신기 Lambda URL(토큰 포함, 비밀값) — render 때 NOTIFY_WEBHOOK_URL로 주입(terraform output -raw alert_webhook_url)
   farm_webhook_url: ~
   format: json                 # 로컬과 같게 — 상관기(forensics/)가 json 본문을 읽음
 
 farm:
-  tunnel_endpoint: 10.0.3.7    # 팜 서브넷(10.0.3.0/24) 주소
+  tunnel_endpoint: 10.0.3.231    # 팜 서브넷(10.0.3.0/24) 주소
   persist: true                # 재부팅 뒤 자동으로 살아나야 함
   instance_type: m8i.large             # metal 또는 중첩 지원(C8i·M8i·R8i + NestedVirtualization=enabled) — 서울 리전 확인 후(local-aws-parity 3절)
   guest:

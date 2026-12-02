@@ -71,7 +71,8 @@ module "cloudtrail" {
 
   project        = var.project
   suffix         = module.storage.suffix
-  watch_user     = module.iam_backup.backup_legacy_name
+  watch_users    = concat([module.iam_backup.backup_legacy_name], aws_iam_user.experiment[*].name)
+  multi_region   = var.experiment
   enable_webhook = true # 경보 수신기(alerts)가 늘 있음 — alert_webhook_url을 주면 그쪽(예: Discord)으로
   webhook_url    = coalesce(var.alert_webhook_url, module.alerts.webhook_url)
 }
@@ -170,3 +171,13 @@ module "farm" {
   security_group_id     = module.security.farm_sg_id
   iam_instance_profile  = module.ssm_role.instance_profile_name
 }
+
+# ---------------------------------------------------------------- 공개 노출 실험(12/2, plan-wbs 5절 — 성공 판정 제외)
+# T7: 실험 전용 IAM 사용자(권한 0, backup-legacy와 분리). 서사 = 영수증 PDF를 S3에 올리려던 옛 설정의 키 — web-01 웹 루트에 남은 .env로 공개.
+# 키는 Terraform 밖에서 만든다(state에 비밀 키가 남지 않게, backup-legacy와 같은 방식 — infra/aws/experiment.sh). experiment=false면 없음
+resource "aws_iam_user" "experiment" {
+  count = var.experiment ? 1 : 0
+  name  = "receipt-uploader"
+  tags  = { Name = "receipt-uploader" }
+}
+

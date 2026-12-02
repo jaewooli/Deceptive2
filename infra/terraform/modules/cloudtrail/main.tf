@@ -19,9 +19,15 @@ variable "suffix" {
   type = string
 }
 
-variable "watch_user" {
-  description = "감시할 IAM 사용자 이름(backup-legacy)"
-  type        = string
+variable "watch_users" {
+  description = "감시할 IAM 사용자 이름들(backup-legacy, 공개 노출 실험 때 T7 사용자)"
+  type        = list(string)
+}
+
+variable "multi_region" {
+  description = "공개 노출 실험(12/2) 동안만 true — 추적을 다중 리전으로 + CloudWatch Logs로도 보냄(서울 밖 리전·전역 STS 호출을 잡으려고)"
+  type        = bool
+  default     = false
 }
 
 variable "enable_webhook" {
@@ -104,9 +110,11 @@ resource "aws_s3_bucket_policy" "trail" {
 resource "aws_cloudtrail" "this" {
   name                          = local.trail_name
   s3_bucket_name                = aws_s3_bucket.trail.id
-  is_multi_region_trail         = false # CLAUDE.md "CloudTrail 추적은 단일 리전" — 위 리전 한계
-  include_global_service_events = true  # IAM 같은 전역 서비스 이벤트
-  enable_log_file_validation    = true  # 로그 변조 확인(보고서 근거 자료)
+  is_multi_region_trail         = var.multi_region # 평소 단일 리전(CLAUDE.md), 공개 노출 실험 동안만 다중(12/2 결정 — 봇은 us-east-1·전역 STS로 먼저 시험)
+  include_global_service_events = true             # IAM 같은 전역 서비스 이벤트
+  enable_log_file_validation    = true             # 로그 변조 확인(보고서 근거 자료)
+  cloud_watch_logs_group_arn    = var.multi_region ? "${aws_cloudwatch_log_group.trail[0].arn}:*" : null
+  cloud_watch_logs_role_arn     = var.multi_region ? aws_iam_role.trail_logs[0].arn : null
 
   event_selector {
     read_write_type           = "All" # 읽기 전용(sts get-caller-identity 등)도 — EventBridge 읽기 이벤트의 전제
@@ -116,10 +124,47 @@ resource "aws_cloudtrail" "this" {
   depends_on = [aws_s3_bucket_policy.trail]
 }
 
+# 다중 리전일 때: EventBridge 규칙은 서울에만 있으므로, 다른 리전의 호출은 추적 → CloudWatch Logs(서울)로 모아 관리 쪽이 읽는다
+#   (infra/aws/alerts_pull.py --trail — 서울 밖 리전 이벤트만 경보로, 몇 분 지연). 서울 호출은 아래 EventBridge가 몇 초 안에
+resource "aws_cloudwatch_log_group" "trail" {
+  count             = var.multi_region ? 1 : 0
+  name              = "aws-cloudtrail-logs-${var.project}"
+  retention_in_days = 7
+}
+
+data "aws_iam_policy_document" "trail_logs_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudtrail.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "trail_logs" {
+  count              = var.multi_region ? 1 : 0
+  name               = "${var.project}-trail-logs"
+  assume_role_policy = data.aws_iam_policy_document.trail_logs_assume.json
+}
+
+resource "aws_iam_role_policy" "trail_logs" {
+  count = var.multi_region ? 1 : 0
+  role  = aws_iam_role.trail_logs[0].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+      Resource = "${aws_cloudwatch_log_group.trail[0].arn}:*"
+    }]
+  })
+}
+
 # ---------------------------------------------------------------- EventBridge 규칙
 resource "aws_cloudwatch_event_rule" "legacy_key" {
   name        = "${var.project}-legacy-key-use"
-  description = "any API call by ${var.watch_user}"
+  description = "any API call by ${join(", ", var.watch_users)}"
   state       = "ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS"
 
   event_pattern = jsonencode({
@@ -127,7 +172,7 @@ resource "aws_cloudwatch_event_rule" "legacy_key" {
     detail = {
       userIdentity = {
         type     = ["IAMUser"]
-        userName = [var.watch_user]
+        userName = var.watch_users
       }
     }
   })
@@ -204,9 +249,10 @@ resource "aws_cloudwatch_event_target" "webhook" {
       err    = "$.detail.errorCode"
       region = "$.detail.awsRegion"
       time   = "$.detail.eventTime"
+      user   = "$.detail.userIdentity.userName"
     }
     input_template = <<-EOT
-      {"content": "[AWS] ${var.watch_user} 키 사용: <source> <event> (오류 <err>) 출발 <ip> 키 <key> 리전 <region> 시각 <time> UA <agent>"}
+      {"content": "[AWS] <user> 키 사용: <source> <event> (오류 <err>) 출발 <ip> 키 <key> 리전 <region> 시각 <time> UA <agent>"}
     EOT
   }
 }
@@ -221,4 +267,13 @@ output "trail_bucket" {
 
 output "rule_name" {
   value = aws_cloudwatch_event_rule.legacy_key.name
+}
+
+output "trail_log_group" {
+  value = var.multi_region ? aws_cloudwatch_log_group.trail[0].name : null
+}
+
+
+output "trail_multi_region" {
+  value = aws_cloudtrail.this.is_multi_region_trail
 }

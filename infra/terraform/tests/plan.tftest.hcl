@@ -123,3 +123,20 @@ run "with_webhook" {
     error_message = "웹훅을 줘도 규칙은 그대로"
   }
 }
+
+run "experiment" {
+  command = plan
+
+  variables {
+    experiment = true
+  }
+
+  assert {
+    condition     = output.experiment.user == "receipt-uploader"
+    error_message = "실험 스위치를 켜면 T7 사용자(receipt-uploader)가 생겨야 함"
+  }
+  assert {
+    condition     = module.cloudtrail.trail_multi_region == true
+    error_message = "실험 동안 추적은 다중 리전"
+  }
+}

@@ -312,3 +312,10 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 - **12/2 다음 작업 = 공개 노출 실험 시작**(사용자: "실험 자체는 내일부터") — AWS 재구축(25절 순서) → 노출 전 체크리스트(plan-wbs 5절: web-01 아웃바운드 제한·스냅숏·위생 재점검·중단 스위치) → 보안 그룹 개방. 끝나면 AWS 내림(메모리 규칙)
 - 지금 아키텍처 그림: `docs/architecture.svg`(원본) · `docs/architecture.png`
 
+## 27. 12/2 — 공개 노출 실험 진행 중(12/2 10:37 ~ 12/3 10:35)
+- **지금 AWS = 켜져 있음**(실험 — 24시간 예외). 실험 서버 주소·키 ID·스냅숏은 `out/experiment/state.json`(git 밖 — 공개 저장소에 실험 서버 주소를 남기지 않음). 투영 stg-01·dev-01, Deflect는 AWS에서 끔
+- **상태**: `source infra/aws-env.sh; infra/aws/experiment.sh status`(SG·/.env 요청 수·앱 계정 차단 수·감시 서비스) / 경보 원자료 `~/.cache/deceptive2-vm/webhook.jsonl`(T7 = "[AWS] receipt-uploader 키 사용", 서울 밖은 "· 다중 리전 추적(지연)")
+- **중단(자동 12/3 10:35 — 이 PC가 켜져 있어야. 아니면 손으로, Budgets 알림 때도)**: `infra/aws/experiment.sh stop` = SG 원복 · nginx 접근 로그·차단 기록 내려받기(out/experiment/<시각>/) · 공개 파일 제거 · T7 키 삭제 · 감시 서비스 정지
+- **실험 뒤 할 일**: ① 분석 — /.env 수집(nginx 로그 UA·IP·시각), T7 사용(첫 사용까지 시간·API·리전·출발지), 명령 주입 경로 유입·세션 행동(감사·체인), 앱 계정 아웃바운드 차단 기록 ② 학습 로그·plan-wbs 결과 ③ **AWS 내림**: backup-legacy 키 삭제 → 버킷 비우기(버전) → `terraform destroy -var experiment=true` → 노출 전 스냅숏 삭제 → CloudWatch 로그 그룹 확인 ④ 로컬로: `out/baits`→`out/baits.aws-2026-12-02`, `out/baits.local-2026-12-02`→`out/baits`, 수신기 `webhook.local-2026-12-02.jsonl` 되돌리기, `render.py local`
+- 알려진 것: 시작 직후 2분 동안 아웃바운드 규칙이 응답까지 막아 웹이 안 열렸음(고침, 학습 로그). 노출 탐색은 T7을 "미끼(T7 실험)"로 표시
+

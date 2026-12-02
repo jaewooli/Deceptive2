@@ -15,9 +15,9 @@ SEEN = OUT.with_suffix(".aws-seen")
 GROUP = "/aws/lambda/moayeyak-notify"
 
 
-def fetch(start_ms):
-    args = ["aws", "logs", "filter-log-events", "--log-group-name", GROUP, "--start-time", str(start_ms),
-            "--filter-pattern", '"received_at"', "--output", "json"]
+def fetch(start_ms, group=GROUP, pattern='"received_at"'):
+    args = ["aws", "logs", "filter-log-events", "--log-group-name", group, "--start-time", str(start_ms),
+            "--filter-pattern", pattern, "--output", "json"]
     ev, token = [], None
     while True:
         r = json.loads(subprocess.run(args + (["--next-token", token] if token else []), check=True,
@@ -28,16 +28,53 @@ def fetch(start_ms):
             return ev
 
 
+HOME_REGION = os.environ.get("AWS_REGION", "ap-northeast-2")
+
+
+def trail_alert(e, kst):
+    """다중 리전 추적(CloudWatch Logs)의 이벤트 하나 → 수신기와 같은 모양의 경보 한 줄.
+    서울 리전 호출은 EventBridge가 이미 몇 초 안에 보냄 → 여기선 서울 밖(전역 STS = us-east-1 포함)만(공개 노출 실험, 12/2)"""
+    d = json.loads(e["message"])
+    if d.get("awsRegion") == HOME_REGION:
+        return None
+    u = d.get("userIdentity") or {}
+    text = (f"[AWS] {u.get('userName')} 키 사용: {d.get('eventSource')} {d.get('eventName')} (오류 {d.get('errorCode') or ''}) "
+            f"출발 {d.get('sourceIPAddress')} 키 {u.get('accessKeyId')} 리전 {d.get('awsRegion')} 시각 {d.get('eventTime')} "
+            f"UA {d.get('userAgent')} · 다중 리전 추적(지연)")
+    from datetime import datetime
+    return {"received_at": datetime.fromtimestamp(e["timestamp"] / 1000, kst).isoformat(timespec="milliseconds"),
+            "body": {"content": text}, "from": "cloudtrail"}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--since", type=int, default=10, help="처음 시작할 때 몇 분 전부터")
     ap.add_argument("--once", action="store_true")
+    ap.add_argument("--trail", help="다중 리전 추적 로그 그룹(terraform output experiment.trail_log_group) — 감시 사용자의 서울 밖 호출도 경보로")
+    ap.add_argument("--users", default="backup-legacy,receipt-uploader", help="--trail에서 볼 IAM 사용자")
     a = ap.parse_args()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     seen = set(SEEN.read_text().split()) if SEEN.exists() else set()
     start = int((time.time() - a.since * 60) * 1000)
+    tstart = start
+    from datetime import timedelta, timezone
+    kst = timezone(timedelta(hours=9))
+    tpat = "{ " + " || ".join(f'($.userIdentity.userName = "{u}")' for u in a.users.split(",")) + " }"
     while True:
         new = 0
+        if a.trail:
+            for e in sorted(fetch(tstart, a.trail, tpat), key=lambda e: e["timestamp"]):
+                if e["eventId"] in seen:
+                    continue
+                rec = trail_alert(e, kst)
+                seen.add(e["eventId"])
+                with SEEN.open("a") as f:
+                    f.write(e["eventId"] + "\n")
+                tstart = max(tstart, e["timestamp"] - 600000)   # 추적 → CloudWatch Logs는 몇 분 늦음
+                if rec:
+                    with OUT.open("a") as f:
+                        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    new += 1
         for e in sorted(fetch(start), key=lambda e: e["timestamp"]):
             if e["eventId"] in seen:
                 continue

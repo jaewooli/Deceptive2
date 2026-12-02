@@ -164,8 +164,10 @@ def scan(hosts):
                 pid = key_bait(k) or next((b for b, p in live.items() if p["anchor_key"].endswith(":" + unit)), None)
             else:
                 pid = bait_paths.get(f["where"])
+            if not pid and f["where"] == "/srv/app/public/.env" and (ROOT / "out" / "experiment" / "state.json").exists():
+                pid = "T7-experiment"   # 공개 노출 실험의 T7(레지스트리 밖 — infra/aws/experiment.sh가 둠)
             f["bait"] = pid
-            f["bait_type"] = ctx.reg["placements"][pid]["type"] if pid else None
+            f["bait_type"] = ("T7 실험" if pid == "T7-experiment" else ctx.reg["placements"][pid]["type"]) if pid else None
         out["hosts"][h] = fs
     d = ROOT / "out" / "exposure"
     d.mkdir(parents=True, exist_ok=True)
