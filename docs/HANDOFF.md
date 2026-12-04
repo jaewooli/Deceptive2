@@ -373,3 +373,9 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
 ## 34. 12/4 — ARTEX 보고서 보관 + 컨테이너 중지(사용자 요청)
 - 끄기 전 `/app/data/tasks/1/`(ARTEX 자체 report.md·report_general.md 포함) 전체를 `docker cp`로 `out/artex-2026-12-04/task-1/`에 보존(730MB)
 - `docker stop artex-global-artex-1 artex-global-postgres-1` — 중지만(컨테이너는 안 지움). ARTEX 자체 보고서 요약: 웹 앱·앱 DB 장악, db-backup-01 SSH 저권한 장악(T2 미끼로 들어간 것과 같은 경로), root 상승·AWS 계정 전면 장악·미장악 호스트(stg-01·dev-01)·farm 8080은 실패로 종결 — 우리 쪽 디코이·탐지 기록과 교차 확인 필요(다음 세션)
+
+## 35. 12/4 밤 — 2차 실험 재분석(33절 정정)
+- **외부 T7 사용 0건은 오류.** `out/aws-2026-12-04/webhook.jsonl`의 AWS 경보 374건 = 이 PC(ARTEX) 358, 외부 `78.153.x.x` 15, AWS 내부 1. 외부는 12/4 13:30경 IAM CreateUser·SES 조회(전부 거부), `/.env` 수집(`195.63.x.x` 13:01) 약 29분 뒤
+- ARTEX 구간은 18:53만이 아니라 12/3 11:36~12:15, 14:27~16:40에도 있었던 것으로 추정(관리 PC IP의 python-requests, 작업 파일 시각). 11:11·14:06의 디코이 로그인은 detect.py
+- ARTEX 지속성: web-01 authorized_keys(12/4 08:42)·crontab(10:25) → 결과 기반 감시 경보. 실전 오탐: dev-01 clamscan 4건(03:17)
+- 반영: `docs/projects/02-operation-validation.md`. 학습 로그(정정 항목 추가)·블로그 06도 고침
