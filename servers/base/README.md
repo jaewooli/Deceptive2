@@ -29,7 +29,7 @@ web-01·app-01·db-backup-01에 **같은 파일 한 벌**을 배포한다. 호�
 - 패키지 기본 `rules.d/audit.rules`는 지운다(이름순으로 맨 뒤에 읽혀 `-D`로 앞 규칙을 지움)
 - `99-finalize`(-e 2, 불변)는 쓰지 않음: 미끼·규칙을 SSM으로 교체(변경 C)할 때마다 재부팅이 필요해짐
 - **알게 된 것**: `30-stig`는 전부 `auid>=1000` 조건. Ubuntu에는 시스템 계정 `backup`(uid 34)이 원래 있어서 미끼 계정 `backup`의 행동은 STIG 규칙에 안 잡힘 → 명령 기록은 `50-user-cmd`(auid 하한 없음)가 담당
-- 확인할 것(11/21, 계정): SSM Session Manager 셸의 auid가 설정되는지(안 되면 관리자 SSM 작업이 `user-cmd`에 안 남음)
+- 확인할 것(11/21, 계정): SSM Session Manager 셸의 auid가 설정되는지(안 되면 관리자 SSM 작업이 `user-cmd`에 안 남음) → AWS 관리 접속은 SSM 위 SSH라 `auid`가 설정됨(12/3~4 감사 경보에서 확인)
 
 ## 알고 있는 빈틈 (11/20 정리)
 | 빈틈 | 영향 | 대응 |

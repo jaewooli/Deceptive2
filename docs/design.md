@@ -247,7 +247,7 @@ flowchart LR
 ### 6. sshd·접속 흔적
 - **인증**: 비밀번호 인증 끔(EC2 클라우드 이미지 기본값과 같게 — debootstrap 기본은 비밀번호를 받아 단서였음, 11/22)
 - **호스트 키**: 재구축 서사("옛 서버의 호스트 키를 rsync -a로 옮김") → 키 파일 시각을 첫 구축 시각(2024-06-12)으로
-- **LogLevel VERBOSE**: retired 미끼 키 사용 탐지에 필요 — 공통 베이스에 넣을 예정(남은 일)
+- **LogLevel VERBOSE**: retired 미끼 키 사용 탐지에 필요 — 공통 베이스에 넣음(`servers/base/ssh/50-loglevel.conf`)
 - **사고와 규칙**(11/23): 랩 VM을 VM 안에서 재부팅 → cloud-init이 seed를 못 찾아 새 인스턴스로 보고 app-01 호스트 키를 다시 만듦 → **랩 VM 재부팅은 `lab.sh reboot`로만**
 
 ### 7. 회사 서사
