@@ -256,7 +256,7 @@
 | tar-pit (US10382484). 트랩이 응답을 늦춰 포렌식 시간을 범 | ◐ 스위치 `forensics`에 묶임 | ① PG `auth_delay` 3초(공통 베이스, app-01·디코이 같게) ② 팜 연결 tar-pit `servers/hosts/farm/tarpit.sh`(relay 출구 SYN+ACK 2초, 값은 `forensics/config.yml tarpit_ms`) | 짧은 연결(투영 SSH 인증 실패·디코이 PG 실패)에서도 P를 특정하게 됨 | SSH 공개키 실패는 OpenSSH 9.6에 지연 수단이 없음. 대가로 투영 디코이 첫 접속이 2.22초(app-01 0.03초) — 한계로 유지(11/26 결정) |
 | 일부 미끼는 AD 로그인 실패로 경보 | ◐ 같은 발상을 DB로 | 미끼 DB 계정(`report_ro`·`sync_svc`)을 일부러 안 만듦 → 디코이 PostgreSQL 로그인 실패 자체가 경보(`log_connections`) | 시나리오 1에서 postgresql 경보 4건(접속 시작·인증 실패) | AD가 없어서 DB 로그인 실패로 같은 원리를 씀 |
 | 고상호작용 VM(골든 이미지) 디코이 | ✅ 항상 켬 | db-backup-01(실제 Ubuntu 24.04, 재구축 서사). 투영 디코이는 팜 안 KVM VM — 로컬은 공식 클라우드 이미지, **AWS는 이웃과 같은 AMI 루트 스냅숏 + EC2 모양**(12/1: i440fx·DMI Amazon EC2/t3.small·인스턴스 ID 자산 태그·CPU 이름 8259CL·NVMe·ens5·UEFI, 팜 meta.py가 IMDSv2·VPC DHCP 흉내 → detect-virt amazon·cloud-id aws·커널 -aws·MemTotal 1905MB가 이웃과 같음. 못 맞춤: NVMe 모델·PCI 제조사 ID·IDE 장치·NIC 드라이버 virtio_net) | 진정성 재측정(11/26): 자동 층의 디코이 전용 단서 0 | 자체 설계라 스위치 없음 |
-| 디코이 안 은닉 감시(난독화 루트킷) | ❌ | — | — | 감시를 숨기는 대신 **모든 서버에 같은 감시**(변경 A)를 둠. 숨긴 감시는 들키는 순간 디코이로 확정됨(05 22절) |
+| 디코이 안 은닉 감시(난독화 루트킷) | ❌ | — | — | 감시를 숨기는 대신 **모든 서버에 같은 감시**(변경 A)를 둠. 숨긴 감시는 들키는 순간 디코이로 확정됨(`design.md` B부 22절) |
 | 노출 제거 모듈(ASM). 실제로 남아 있는 자격증명·경로를 찾아 없앰 | ✅ 12/1(탐색·분류) | `forensics/exposure.py scan` — 관리 쪽에서 회사 서버에 표준입력 수집기(서버에 안 남음): SSH 개인키(암호 여부)·AWS 자격증명·.pgpass/.netrc/.git-credentials·설정 파일 평문 비밀·URL 비밀번호·셸 기록·프로세스 환경변수·연결(known_hosts·ssh config). 패키지 원본 그대로인 파일은 dpkg md5로 제외. **값 단위로 레지스트리 미끼와 실제 노출을 나눔** | AWS 12/1: 불필요한 실제 자격증명 0건. 실제 4건 = web-01 앱 실행에 필요한 운영 DB 자격증명·Flask 비밀키(.env·moayeyak 환경). app-01 postgres known_hosts(옛 백업 서버) = 서사 흔적 | 자동 **삭제**는 안 함(필요한 자격증명과 섞여 있음 — Illusive ASM도 관리자 승인 후 정리). 처음엔 파일 단위로 붙여 같은 .env의 진짜 운영 DB 자격증명이 "미끼"로 가려졌음(12/1 고침) |
 
 ### 2. SentinelOne Identity·Hologram (옛 Attivo Networks)
@@ -290,7 +290,7 @@
 | AI 블렌딩(호스트명·사용자명·서비스) | ◐ 규칙으로 | `baits/blend.py`(위 Hologram 행) | — | AI 대신 규칙 |
 | 즉석 생성·회수 | ✅ | 미끼 엔진의 `projection` 유형(apply가 센서 주소 + 팜 VM 생성, recall이 흔적 없이 회수) | 11/23 끄고 켜기 시험(같은 주소·같은 MAC으로 복구) | — |
 | AI 자동 배치·동적 생성 | ❌ | — | — | 배치 근거를 설명할 수 없어 "근거를 갖고 정한다"는 원칙과 충돌 |
-| 클라우드 허니토큰 | ◐ 11/28 | T6 `backup-legacy` 키: 서버에서 키 파일 열람(감사) 1차 탐지는 됨. CloudTrail → EventBridge → 웹훅 2차는 AWS에서 | 시나리오 2(1차) ○ | CloudTrail이 단일 리전이라 다른 리전·STS 전역 엔드포인트로 키를 쓰면 안 잡힘 — 결정 대기 |
+| 클라우드 허니토큰 | ✅ 11/29·12/1 | T6 `backup-legacy` 키: 서버에서 키 파일 열람(감사) 1차 탐지는 됨. CloudTrail → EventBridge → 웹훅 2차는 AWS에서 확인(11/29·12/1) | 시나리오 2(1차) ○ | 평소 CloudTrail은 단일 리전이라 다른 리전에서 키를 쓰면 안 잡힘. 공개 노출 실험 때만 다중 리전(다른 리전 약 2분) |
 
 ### 5. Thinkst Canary (비교 기준점)
 | 기능 | 상태 | 비고 |
@@ -315,6 +315,6 @@
 | ✅ 12/2(로컬) | Attivo Deflect | 스위치 `deflect`, `forensics/respond.py` response.method deflect, 시나리오 1·4 |
 | ✅ 12/1 | Zscaler 자동 격리 | `forensics/respond.py`, 시나리오 4 |
 | ✅ 12/1 | Illusive 노출 제거(자동 탐색) | `forensics/exposure.py` |
-| ❓ 결정 필요 | CloudTrail 단일 리전 vs 다중 리전 | 11/28 apply 전 |
+| ✅ 결정 | CloudTrail 평소 단일 리전, 공개 노출 실험 때만 다중 리전 | Terraform `experiment=true` |
 | ❌ 안 함(이유 기록) | Illusive 브라우저 미끼 대응물, db-backup-01 디코이 밖 트래픽 녹화 | 보고서에 이유 기록 |
 

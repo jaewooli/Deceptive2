@@ -13,7 +13,7 @@
 - [채울 것] apply하면서 막힌 점
 
 ## 3. AWS 첫날 검사 결과
-- [채울 것] detect-virt `amazon`, IMDS, ENI 보조 IP, MTU 9001, 공격자 시점 검사 재실행
+- [채울 것] detect-virt `amazon`, IMDS, ENI 투영 주소 전달, MTU 9001, 공격자 시점 검사 재실행
 - [채울 것] 진정성 EC2 재측정 숫자(로컬과 비교)
 
 ## 4. AWS 키 미끼(backup-legacy)
