@@ -7,4 +7,4 @@
 - **배포 파일은 서버에 남기지 않는다**(임시 경로에 풀고 실행 뒤 삭제 — 11/22 로컬 VM에 `~/servers`가 남아 README의 프로젝트 용어가 걸림)
 - 사용 흔적은 S3 전환 시점까지만 쌓이고 그 뒤 멈춘 모습
 - 일정: 11/24 사용 흔적 보완·다중 주소(로컬 VM), 11/28 AWS 생성
-- 근거: `docs/02-infra-design.md` 2·4절, `docs/plan-wbs.md` 3절 기능 1
+- 근거: `docs/design.md` A부 2·4절, `docs/archive/plan-wbs.md` 3절 기능 1

@@ -5,7 +5,7 @@
 local 규칙이 지워지면 서버 전체가 먹통이 된다. 둘 다 배포·재부팅 뒤 "상태"의 문제라 정적 검사로는 못 잡는다.
 
   python3 infra/checks/paths.py infra/checks/paths.spec [--host H]
-환경(로컬·AWS)은 명세에 박지 않는다(docs/local-aws-parity.md 원칙 2·4):
+환경(로컬·AWS)은 명세에 박지 않는다(docs/design.md C부 원칙 2·4):
   - 주소·이름은 자리표시자 — 실행 때 out/baits/(render.py 결과·레지스트리·맥락)에서 채운다
       {ip:<호스트>}            회사 LAN 주소(회사 서버는 맥락, 디코이는 destinations, 투영 디코이는 이름으로)
       {proj:<템플릿>:<필드>}   투영 디코이: name·ip·addr·mac·nic·gw (레지스트리의 active 배치)

@@ -1,6 +1,6 @@
 # infra/terraform — AWS 인프라 프로비저닝 (Deceptive-2)
 
-`docs/02-infra-design.md` 설계 + 11/22~23 변경(투영 센서·팜, KVM 디코이 VM)을 코드로 올린다.
+`docs/design.md` A부 설계 + 11/22~23 변경(투영 센서·팜, KVM 디코이 VM)을 코드로 올린다.
 **인프라 프로비저닝만** 담당하고, OS 설정·미끼·함정·디코이 VM은 범위 밖(SSM + 미끼 엔진 `baits/engine.py`, 변경 C).
 
 ## 상태
@@ -73,5 +73,5 @@ aws iam create-access-key --user-name backup-legacy   # T6 미끼 키(출력은 
 ## 12/1 추가
 - 사고 대응 격리용 SG 2개(`modules/security` — 평소엔 어디에도 안 붙음, `forensics/respond.py`가 붙였다 뗌): `ir-flush`(0.0.0.0/0 in·out — 추적 중인 연결을 추적 해제 상태로) → `ir-isolation`(규칙 없음). 출력 `ir_security_groups`. SG 이름은 IMDS로 보이므로 일반 운영 용어
 - EC2 모양 투영 디코이(12/1): 디스크 = 이웃 AMI 루트 스냅숏(`infra/aws/ami-to-farm.sh` — 볼륨을 팜에 붙여 qcow2로 변환 후 삭제), 메타데이터 = `infra/aws/guest_meta.py`(이웃 IMDS를 긁어 디코이 값으로) → 팜 `meta.py`가 IMDSv2·VPC DHCP로 답함
-- 12/1에 실제로 한 재구축 순서·팜 수동 단계: `docs/HANDOFF.md` 25절. destroy 전: backup-legacy 키 삭제(TF 밖), 백업·운영 버킷 비우기(버전 포함), 격리 시험 EBS 스냅숏 삭제(TF 밖)
+- 12/1에 실제로 한 재구축 순서·팜 수동 단계: `docs/archive/HANDOFF.md` 25절. destroy 전: backup-legacy 키 삭제(TF 밖), 백업·운영 버킷 비우기(버전 포함), 격리 시험 EBS 스냅숏 삭제(TF 밖)
 

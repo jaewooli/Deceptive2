@@ -106,7 +106,7 @@ postgresql() {
   systemctl restart postgresql
 }
 
-# 재구축 때 옛 서버의 SSH 호스트 키를 함께 옮긴 상태(02-infra 4절, 세 서버 공통): 키 파일 시각을 첫 구축 시각으로
+# 재구축 때 옛 서버의 SSH 호스트 키를 함께 옮긴 상태(design.md A부 4절, 세 서버 공통): 키 파일 시각을 첫 구축 시각으로
 #   sudo ./install.sh hostkeys "2024-06-12 14:21:37"
 hostkeys() {
   local when=${1:?첫 구축 시각}

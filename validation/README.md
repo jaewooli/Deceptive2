@@ -5,7 +5,7 @@
 - **검사 항목: `checks.md`**(11/21 39개 → 11/22 43개, **자동 층(봇)·사람 층(시멘틱)** 으로 나눔) — 사용 흔적 / 구축 흔적 / 연결 흔적 / 감시 흔적 차이(app-01 대비) / 구현 차이 / 이야기 일관성. 항목마다 판정 방식(= 같아야 함, ⏱ 서사 시간표, ↔ 맞물림)과 출처(ATT&CK, Spotless Sandboxes, Bitter Harvest) 표시
 - 감시 흔적 항목에 `servers/base/audit/check.sh` 결과(기대·실제 규칙 수, 건너뛴 규칙) 포함 — 세 서버가 같아야 함(11/20)
 - 일정: 11/21(항목 정의), 11/22(스크립트·첫 실행, 로컬 VM — 11/21 재배치로 하루 당김), 11/24(보완 후 재측정), 11/29(EC2 재측정), 12/2(최종 재측정)
-- 근거: `docs/plan-wbs.md` 3절 기능 1, 5절 성공 기준(진정성)
+- 근거: `docs/archive/plan-wbs.md` 3절 기능 1, 5절 성공 기준(진정성)
 
 ## 실행
 ```sh
@@ -69,7 +69,7 @@ python3 -I validation/compare.py $D/lt-decoy.txt $D/lt-app.txt --probe $D/lt-dec
 | 어떻게 | 수 | 항목 |
 |---|---|---|
 | **서버를 고쳐서** — 옮겨 온 데이터를 만듦 | 10 | A3 `backup` 히스토리(마지막 2025-09-16), A4 홈 파일 53개가 16개 달에 퍼짐, A9 덤프 45개(최근 30개 + 매월 첫 덤프), B4 호스트 키 2024-06-12(세 서버), C2 rrsync 제한 키, C5 `moayeyak` 복원 DB(2025-09 스키마), C6 SSH 방식 rsync + 주석 처리된 cron.d, F1, F3, F6 |
-| **서사를 바꿔서** — 서버는 그대로, 판정 기준이 "재구축된 서버"로 바뀜(한계, `docs/02-infra-design.md` 4절) | 11 | A1·A2·A5·A6·A7·A10·B2·B3·B5·B6·F2 |
+| **서사를 바꿔서** — 서버는 그대로, 판정 기준이 "재구축된 서버"로 바뀜(한계, `docs/design.md` A부 4절) | 11 | A1·A2·A5·A6·A7·A10·B2·B3·B5·B6·F2 |
 | 남음 — 다른 서버 쪽 흔적 | 2 | C1 app-01 known_hosts(백업 계정 11/27 확정), C3 이름 해석(web-01 미끼 T2와 함께 11/25) |
 | 남음 — [로컬] | 2 | B1 cloud-init 인스턴스 2개(vm.sh, 고침), F4 측정 오염 줄 + 호스트 이름 `lt-decoy` |
 
@@ -78,7 +78,7 @@ python3 -I validation/compare.py $D/lt-decoy.txt $D/lt-app.txt --probe $D/lt-dec
 - 복원 cron(postgres)이 덤프를 읽을 수 있게 권한도 맞춤(처음엔 backup 전용 0640 — 실제였다면 돌지 않았을 설정)
 - 남은 일: app-01 운영 DB가 이 덤프 데이터를 이어받아야 함(같은 시드, 11/27~28), E3 IP별 호스트 키(11/24)
 
-### 11/22 단일 호스트 다중 주소 (E3, `servers/hosts/db-backup-01/addresses.sh`)
+### 11/22 단일 호스트 다중 주소 (E3, `servers/hosts/db-backup-01/addresses.sh`, 지금은 삭제)
 **어느 단계까지 여러 대로 보이고, 어디서 무너지는가** (계획 4절 학습 질문 "1 넓이")
 | 공격자가 보는 단계 | 4개 주소가 | 근거 |
 |---|---|---|
@@ -93,7 +93,7 @@ python3 -I validation/compare.py $D/lt-decoy.txt $D/lt-app.txt --probe $D/lt-dec
 - [로컬] QEMU 포워딩은 게스트 포트가 닫혀도 호스트 쪽 연결을 받아 줌 → 포트 "열림"을 PG SSLRequest 응답으로 판정(`probe_addrs.sh`)
 
 ### 11/22 투영 첫 측정 — stg-01(farm의 systemd-nspawn 컨테이너, sensor 투영 주소) vs app-01
-설계 변경: 단일 호스트 다중 주소 → **진짜 투영**(사용자 결정, `docs/plan-wbs.md` 3절). 위 다중 주소 결과는 그 근거로 남김
+설계 변경: 단일 호스트 다중 주소 → **진짜 투영**(사용자 결정, `docs/archive/plan-wbs.md` 3절). 위 다중 주소 결과는 그 근거로 남김
 | 단계 | stg-01 | 고칠 수 있나 |
 |---|---|---|
 | 스캔·SSH 배너·KEX·웹·PG 응답 | app-01과 같음. 컨테이너 로그에 **진짜 출발지**(NAT 없음) | — |

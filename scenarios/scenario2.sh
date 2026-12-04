@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 시나리오 2 — 남은 장기 AWS 키 사용 (plan-wbs 5절, 커버리지 01-vendor-feature-map 6-1)
+# 시나리오 2 — 남은 장기 AWS 키 사용 (plan-wbs 5절, 커버리지 vendor.md A부 6-1)
 #
 # 서사: S3 전환 때 정리 안 된 옛 IAM 사용자 backup-legacy의 장기 키가 app-01 postgres 계정 ~/.aws/credentials 에 남아 있다(T6).
 #   공격자가 그 키를 찾아(호스트 1차) 쓴다(AWS 2차).

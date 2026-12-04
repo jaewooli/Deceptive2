@@ -2,7 +2,7 @@
 
 구현하면서 막히거나 예상과 다른 일이 생기면 그날 바로 적는다. 보고서는 이 기록으로 쓴다.
 형식: **질문 → 해본 것 → 막힌 지점 → 벤더 설계에 대해 알게 된 것(또는 동의하지 않는 이유)**
-학습 질문 목록: `docs/plan-wbs.md` 4절 · 벤더 근거: `docs/01-vendor-feature-map.md`
+학습 질문 목록: `docs/archive/plan-wbs.md` 4절 · 벤더 근거: `docs/vendor.md(A부)`
 
 ---
 

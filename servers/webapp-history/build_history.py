@@ -3,7 +3,7 @@
 
   python3 servers/webapp-history/build_history.py --out /tmp/srv-app
 
-- 서사 시간표: 운영 시작 2024-03 → S3 전환 2025-09 (docs/02-infra-design.md 4절)
+- 서사 시간표: 개발 시작 2024-03 → 운영 시작 2024-06 → S3 전환 2025-09 (docs/design.md A부 4절)
 - 마지막 커밋의 트리 = servers/webapp 현재 파일과 같아야 한다(다르면 실패)
 - receipt.py(예약 확인서 PDF)는 직접 작성하는 파일이라 실행할 때의 내용을 그대로 쓴다.
   함수를 다 쓴 뒤 다시 실행하면 된다

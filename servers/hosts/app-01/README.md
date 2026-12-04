@@ -5,4 +5,4 @@
 - awscli
 - 일정: 11/21 생성·PostgreSQL, 11/28 S3 백업 cron(실제 동작, AWS)
 - `[backup-legacy]` 미끼와 전환 흔적은 `baits/`(T6)
-- 근거: `docs/02-infra-design.md` 2·4절
+- 근거: `docs/design.md` A부 2·4절

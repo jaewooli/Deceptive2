@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""환경 프로필(infra/env/<환경>.yml) → 미끼 엔진 입력(out/baits/inventory.yml·destinations.yml). 환경 차이는 프로필에만 둔다(docs/local-aws-parity.md).
+"""환경 프로필(infra/env/<환경>.yml) → 미끼 엔진 입력(out/baits/inventory.yml·destinations.yml). 환경 차이는 프로필에만 둔다(docs/design.md C부).
   python3 infra/env/render.py local
 레지스트리(out/baits/registry.json, 미끼 실제 값)는 건드리지 않는다. 디코이 호스트 키는 기존 값을 유지(없으면 서버에서 읽음).
 """

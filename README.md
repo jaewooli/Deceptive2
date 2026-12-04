@@ -3,8 +3,8 @@
 시중 디셉션 솔루션의 주요 기능을 AWS 위 가상 회사(모아예약)에 직접 구현하고, 내부 침투 시나리오로 탐지되는지 검증하는 프로젝트. 마감 2026-12-04.
 직전 프로젝트: [Cowrie SSH 허니팟 shell/proxy 비교](https://deceptive.ddyoru.cloud/analysis/)
 
-- 목표·원칙: `docs/00-main-goal.md` · 계획·WBS(동결): `docs/plan-wbs.md` · 인프라: `docs/02-infra-design.md`
-- 학습 로그(그날 기록): `docs/04-learning-log.md`
+- 시작점: `docs/guide.md`(작업 기준서) · 설계 `docs/design.md` · 벤더 `docs/vendor.md` · 운영 `docs/operations.md`
+- 보고서 `docs/projects/` · 학습 로그 `docs/04-learning-log.md` · 옛 계획·인수인계 `docs/archive/`
 
 ## 폴더
 
@@ -13,10 +13,10 @@
 | 폴더 | 내용 | 일정 |
 |---|---|---|
 | `servers/base/` | 세 서버 공통 베이스(auditd 규칙, CloudWatch 에이전트) — 한 벌만(변경 A) | 11/21~22 |
-| `servers/hosts/` | 호스트별 역할 구성(app-01, db-backup-01). 공통은 `servers/base/` | 11/21, 11/24, 11/28 |
+| `baits/` | 미끼 배포 엔진(맥락 규칙으로 배치) | 11/22~ |
+| `servers/hosts/` | 호스트별 역할 구성(web-01, app-01, db-backup-01, sensor, farm). 공통은 `servers/base/` | 11/21, 11/24, 11/28 |
 | `servers/webapp/` | 모아예약 웹 앱 + web-01 역할(nginx·systemd) → web-01 `/srv/app` | 11/21 |
 | `servers/webapp-history/` | `/srv/app` 서사용 커밋 이력 생성 도구 — **도구는 올리지 않고 결과 디렉터리만** | 11/20(도구), 11/21 배포 |
-| `servers/baits/` | 미끼 정의 T1~T7 (템플릿만, 값은 배포 시 주입) | 11/25~26, 11/28 |
 | `servers/detection/` | 호스트 쪽 탐지 룰(auditd 감시, sshd·DB 접속 감시, 경보 스크립트) | 11/25~27 |
 | `infra/` | VPC·보안 그룹·인스턴스·CloudTrail (AWS API) | 11/21~22 |
 | `validation/` | 진정성 검증 세트 (서버에 대고 실행, 설치 안 함) | 11/22~24, 11/29 |

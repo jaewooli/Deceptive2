@@ -38,7 +38,7 @@ rules:
     match: {host: db-backup-01, source: postgresql, client: '^\[local\]$'}
 
   - id: S6-decoy-admin-via-ssm
-    why: 관리 접속은 SSM Session Manager 위 SSH(02-infra 3절) — 디코이 sshd에는 127.0.0.1 출발로 보인다(SSM 에이전트가 넘김). 관리자의 디코이 점검(D5)
+    why: 관리 접속은 SSM Session Manager 위 SSH(design.md A부 3절) — 디코이 sshd에는 127.0.0.1 출발로 보인다(SSM 에이전트가 넘김). 관리자의 디코이 점검(D5)
     evidence: fp-analysis.md D5 (12/1 AWS 기준선 — 127.0.0.1 로그인 성공 키 = 관리 키, 그 세션 요약)
     tradeoff: 네트워크 공격자는 127.0.0.1에서 올 수 없다. 디코이 안에서 localhost로 다시 ssh하는 경우만 같이 억제됨(이미 디코이 안 — 먼저 경보)
     match: {host: db-backup-01, source: [sshd, 세션], client: '^127\.0\.0\.1(:|$)'}

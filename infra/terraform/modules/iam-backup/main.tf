@@ -1,4 +1,4 @@
-# 백업 서사의 IAM 두 개(02-infra 4절, CLAUDE.md 이름 규칙).
+# 백업 서사의 IAM 두 개(design.md A부 4절, CLAUDE.md 이름 규칙).
 #   backup-writer  — 현재: app-01 인스턴스 역할. pg_dump → S3 cron. 다른 서버와 같은 SSM·CloudWatch 권한 + 백업 버킷 쓰기·목록.
 #                   역할·프로파일 이름은 app-01 안 IMDS(iam/info, iam/security-credentials/<역할>)에 보인다 → 서사 이름 그대로.
 #   backup-legacy  — 옛날: S3 전환 전 쓰던 IAM 사용자. 정리 안 된 채 권한만 뺐다(T6 미끼의 실제 주인). 권한 0.

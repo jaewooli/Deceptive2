@@ -11,7 +11,7 @@
 #   guest.sh status
 # 네트워크: VM NIC = 탭 ve-<이름>(relay 규칙 그대로), PCI 슬롯 3 → 게스트 enp0s3. 탭 설정은 guest-up이(networkd엔 Unmanaged만 —
 #   WSL2 팜은 networkd가 안 돌고, AWS 팜은 돌아도 이 링크를 안 잡게: 같은 코드)
-# 환경 값(기본값 없음 — infra/env/<환경>.yml → 미끼 엔진이 넘김, docs/local-aws-parity.md):
+# 환경 값(기본값 없음 — infra/env/<환경>.yml → 미끼 엔진이 넘김, docs/design.md C부):
 #   GUEST_HW(local|aws) DISK_GB GUEST_DNS APT_PROXY(빈 값 가능) CWAGENT_MODE PERSIST(true|false) BUILD_REDIRECT("proto:주소:포트>대상;…", 빈 값 가능)
 # GUEST_HW=local: 로컬 랩 VM과 같은 모양(q35·virtio·balloon·cloud-id nocloud). aws: 이웃 EC2(t3) 모양 — guest-run(i440fx·DMI·NVMe·ens5·UEFI) + 팜 meta.py(IMDSv2·DHCP), NoCloud seed 없음(12/1)
 set -euo pipefail
@@ -289,7 +289,7 @@ online() {
   umount_disk "$n"
   # shellcheck disable=SC1090
   . "$ETC/$n.env"
-  [ "$PERSIST" = true ] && systemctl enable -q "guest@$n"   # WSL2 팜은 부팅 자동 시작 없음(docs/local-farm-recovery.md)
+  [ "$PERSIST" = true ] && systemctl enable -q "guest@$n"   # WSL2 팜은 부팅 자동 시작 없음(docs/operations.md B부)
   systemctl start "guest@$n"
   echo "$n 시작"
 }
