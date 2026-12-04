@@ -2,7 +2,7 @@
 # 차이는 파라미터로만: 서브넷·타입·SG·인스턴스 프로파일·디스크·중첩 가상화.
 #
 # ENI 를 명시 생성하는 이유: 인스턴스를 다시 만들어도(타입 변경 등) 같은 ENI = 같은 사설 IP·MAC이 유지된다
-#   (미끼·보안 그룹·디코이 서사는 사설 IP 기준 — CLAUDE.md). NAT 금지라 공인 IP가 필요한데, 명시 ENI엔 자동 공인 IP가 안 붙어 EIP로 준다.
+#   (미끼·보안 그룹·디코이 서사는 사설 IP 기준 — CLAUDE.md). public 서브넷 호스트(web-01)만 EIP, 나머지는 NAT로 나간다.
 # 세 회사 서버는 같은 모양이어야 한다(디코이만 다르면 단서): 같은 AMI·타입·IMDS 설정·디스크·user_data 없음.
 
 variable "project" {
@@ -35,6 +35,12 @@ variable "iam_instance_profile" {
   type        = string
 }
 
+variable "public_ip" {
+  description = "공인 IP(EIP) — public 서브넷 호스트만"
+  type        = bool
+  default     = false
+}
+
 variable "root_volume_size" {
   type    = number
   default = 8
@@ -55,6 +61,7 @@ resource "aws_network_interface" "this" {
 }
 
 resource "aws_eip" "this" {
+  count             = var.public_ip ? 1 : 0
   domain            = "vpc"
   network_interface = aws_network_interface.this.id
 
@@ -110,7 +117,7 @@ output "private_ip" {
 }
 
 output "public_ip" {
-  value = aws_eip.this.public_ip
+  value = one(aws_eip.this[*].public_ip)
 }
 
 output "mac" {

@@ -84,7 +84,7 @@ module "alerts" {
 }
 
 # ---------------------------------------------------------------- 회사 서버 3대(같은 모양 — 디코이만 다르면 단서)
-# EIP 는 IGW 가 VPC 에 붙은 뒤에만 연결된다. EIP→ENI→서브넷 경로엔 IGW 가 없어 순서를 강제(depends_on)
+# EIP(web-01)는 IGW 가 VPC 에 붙은 뒤에만 연결된다. EIP→ENI→서브넷 경로엔 IGW 가 없어 순서를 강제(depends_on)
 
 # web-01 — 모아예약 웹(public, 의도적 취약점 → 초기 침투 지점), EDH(8080 → 팜 트랩)
 module "web_01" {
@@ -96,6 +96,7 @@ module "web_01" {
   ami_id               = local.ami_id
   instance_type        = "t3.small" # 11/21: 1GiB에선 ClamAV 정기 검사(세 서버 공통 cron)가 OOM
   subnet_id            = module.network.public_subnet_id
+  public_ip            = true
   security_group_id    = module.security.web_sg_id
   iam_instance_profile = module.ssm_role.instance_profile_name
 }

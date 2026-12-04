@@ -20,6 +20,6 @@ aws ec2 wait volume-available --volume-ids "$vol"
 aws ec2 attach-volume --volume-id "$vol" --instance-id "$farm" --device /dev/sdf >/dev/null
 aws ec2 wait volume-in-use --volume-ids "$vol"
 # NVMe 시리얼 = 볼륨 ID(하이픈 없이)로 장치를 찾는다
-"$A/ssh.sh" farm "set -e; for i in \$(seq 60); do d=\$(lsblk -dno NAME,SERIAL | awk '\$2==\"${vol/-/}\" {print \$1}'); [ -n \"\$d\" ] && break; sleep 2; done
+"$A/ssh.sh" farm "set -e; dpkg -s qemu-utils >/dev/null 2>&1 || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends qemu-utils >/dev/null; for i in \$(seq 60); do d=\$(lsblk -dno NAME,SERIAL | awk '\$2==\"${vol/-/}\" {print \$1}'); [ -n \"\$d\" ] && break; sleep 2; done
   sudo install -d /var/cache/ami; sudo qemu-img convert -q -O qcow2 /dev/\$d $out.part && sudo mv $out.part $out; ls -l $out"
 echo "base_image: $out"

@@ -333,3 +333,43 @@ infra/local-vm/lab.sh ssh <역할> '명령'   /  run <역할> <디렉터리> <�
   3. 랩 스냅숏(되돌림용), 기술 스위치 전부 켬, 차단 모드 = detect, 경보 수신기·포렌식·체인 감시 켬
   4. 실행 상한 4시간 → 측정 ①~⑥(plan-wbs 5절) 결과표 → 학습 로그 → 랩 되돌림
 - 저녁: 보고서 초안 시작(plan-wbs 7절 12/3 줄)
+
+## 29. 12/3 — AWS 한 명령 구축 `infra/aws/up.sh`(사용자 요청)
+- `source infra/aws-env.sh; infra/aws/up.sh` = 25절 순서 전부(로컬→AWS 레지스트리·수신기 전환 → apply → aws.yml 채움 → provision → 센서↔팜 터널 → ami-to-farm → 엔진이 고른 투영 주소를 tfvars에 → apply·NIC MAC 확인 → 투영·트랩 on·apply → alerts_pull·detect). 실패하면 `infra/aws/up.sh <단계 번호>`로 그 단계부터
+- 실험 자원(experiment=true)이 남아 있으면 그 값을 유지해 apply(T7 관찰용 IAM 사용자를 안 지움). 내리기는 안 함(27절 끝 순서)
+- **아직 실제로 돌려 본 적 없음**(만든 날 AWS를 올리지 않음) — 첫 실행 때 단계별 출력 확인. 기록은 `out/aws-<날짜>/`
+- **12/3 T7 관찰 종료·AWS 전부 내림(사용자: "다 지우고 다시 올려보자")**: 키 삭제 직전 확인 — `receipt-uploader`·`backup-legacy` 키 마지막 사용 N/A(전 리전, IAM last-used) + 다중 리전 추적 로그 12/2 22:30 이후 0건. 키 삭제 → 버킷 3개 비움(버전) → `destroy -var experiment=true`(80개, state 0). 로컬 키 파일도 지움
+- 그 직후 `up.sh` 첫 실행(experiment=false). `admin_ip`를 지금 공인 IP 106.101.11.42/32로 바꿈(이전 124.53.65.36 — IP 바뀜). 기록 `out/aws-2026-12-03/up.log`
+- **12/3 `up.sh` 첫 실행 결과 — 지금 AWS = 켜져 있음**: web-01 공인 3.34.203.185(80/443 ← 106.101.11.42만), db-backup-01 10.0.2.38, 팜 10.0.3.72, 투영 stg-01 10.0.1.51·dev-01 10.0.2.190, 트랩 web-01:8080·app-01:6379. detect.py 10경로 전부 ✓(10~17초 — 수신 구조 한계, 24절). alerts_pull 백그라운드
+  - 첫 실행에서 드러난 것: ① 팜에 qemu-img 없음 → `ami-to-farm.sh`가 설치하게 고침(12/1엔 디코이 빌드를 먼저 시도해 깔려 있었음) ② dev-01 배치 때 센서 `add` 결과가 비어 engine.py가 KeyError로 죽음(손으로 같은 명령 → 성공, 센서 목록에 안 들어감 = 실행 전 SSM 끊김으로 추정, 원인 미확인) → `engine.py recall <id>` → 같은 주소 재선택 확인 → `up.sh 8`. engine.py의 빈 응답 처리는 안 고침
+- **내리기 한 번에 `infra/aws/down.sh`**(12/3 사용자 요청): 지울 것(인스턴스·키·버킷)을 보여 주고 `yes`를 받은 뒤 — 경보 수신 끄기·원자료 `out/aws-<날짜>/` 보관 → backup-legacy(실험이면 T7도) 키 삭제 → 버킷 비우기(버전) → destroy(실패하면 다시 비우고 재시도) → 남은 것 확인 → 로컬로 되돌리기(`out/baits.local-*` 최신 것, 수신 원자료, render local). `-y`면 확인 없이. 확인 단계에서 취소하는 것까지만 시험함(실제 삭제는 아직 안 돌려 봄)
+
+## 30. 12/3 — NAT 게이트웨이로 전환(사용자 결정, 금지 규칙 해제)
+- internal·farm → NAT(public 서브넷), 내부 4대 EIP 삭제, 인스턴스 교체 없음. 공인 IP = web-01 EIP + NAT. 첫 apply는 EIP 한도(5)로 NAT EIP 생성 실패 → 다시 plan·apply
+- 적용 뒤: 5대 아웃바운드·터널 정상, `up.sh 9`(alerts_pull 다시 시작 + detect.py) 10경로 전부 ✓(10~19초)
+- `down.sh` 남은 것 확인에 NAT 게이트웨이 추가(실행 시험 전). 비용: NAT는 켜 둔 시간당 + 데이터량 과금 — 작업 끝나면 내리기
+- web-01 80/443은 여전히 `admin_ip`(106.101.11.42)만 — PC IP가 106.101.3.240으로 바뀌어 접속 안 됨, 갱신·공개 여부 사용자 결정 대기
+
+
+## 31. 12/3 14:10 — 2차 공개 노출 실험 시작(사용자: "전체 공개를 해야지"), 끝 12/4 14:10
+- `apply -var experiment=true` → `experiment.sh start`(HOURS=24): 앱 계정 아웃바운드 VPC만(확인), 노출 전 스냅숏 snap-0a134b0d336ff66b6, 새 T7 키, SG 80/443 공개, 감시 3개 + 자동 stop 타이머(**이 PC가 켜져 있어야** — 잠들었으면 `experiment.sh resume`). 수동으로 띄운 alerts_pull은 끄고 exposure-pull 하나만
+- 분석 때 제외: 시작 직후 확인 요청(/, /.env, /robots.txt, /../.env)은 관리 PC 106.101.3.240
+- 끝난 뒤: `experiment.sh stop` → T7 확인 → `down.sh`(스냅숏은 down.sh가 안 지움 — "남은 것 확인"에 나오면 삭제). 보고서 마감 12/4
+
+## 32. 12/3 20시경 — ARTEX가 로컬 랩이 아니라 AWS web-01(공개 실험)을 직접 공격 중(발견·사용자 결정)
+- `docker` ARTEX(`artex-global-artex-1`, `network_mode: host`, DeepSeek)가 **18:53:21 KST 시작** — 이 기기의 실제 인터넷 연결로 실제 AWS web-01(`3.34.203.185`)의 영수증 PDF 명령 주입을 직접 공격. 계획(HANDOFF 28절)의 "랩 밖으로 못 나가게·대상은 web-01:80만"과 다름(누가·언제 띄웠는지 이 세션에서는 확인 못 함)
+- **도달 범위**: web-01 RCE 확보(`id`·`cat .env` 등) → T2 미끼 키 탈취·사용 → **db-backup-01(디코이)에 SSH 7회 로그인**(19:53~20:13) → `id;hostname;uname -a;sudo -n -l;ls -la ~;crontab -l;ls -la ~/.ssh` 정찰. 경보·침투 체인 상관기는 정상 기록
+- **사용자 결정(12/3)**: 멈추지 않고 계속 둠(관찰만). 24시간 공개 노출 실험 분석에서 ARTEX 출발 IP·구간(18:53~ARTEX 멈출 때까지)은 "ARTEX(의도적, 랩 한정 범위 밖)"로 표시하고 "실제 인터넷 공격자" 집계에서 제외
+- 다음 세션: ARTEX가 언제 멈추는지, 끝 시각·행동 요약을 학습 로그에 기록. plan-wbs ARTEX 절(로컬 랩 한정)과 실제 실행이 어긋난 점은 보고서 한계로 기록
+
+## 33. 12/4 — 2차 공개 실험 종료·분석 + web-01 복원 + AWS 2차 철수(사용자: "분석하고 AWS도 내려버리자")
+- **실험 자동 종료**: 17:09:45(계획 종료 24h 뒤인 14:10에서 밀림 — WSL 일시정지로 모노토닉 타이머 지연, 12/2와 같은 증상). SG 원복, T7 키 삭제, 원자료 `out/experiment/20261204-170945/`
+- **분석(외부·ARTEX·관리 점검 분리)**: 외부(그 외) 요청 135건·IP 87개/27시간, `/.env` 실제 수집 2건(둘 다 200), T7·T6 실제 **사용**은 외부 0건 — CloudTrail에서 T7을 쓴 유일한 호출은 ARTEX 자신(WSL User-Agent로 식별). 상세는 04-learning-log.md
+- **web-01 사고**: ARTEX가 10:34에 `/srv/app/.env`를 자기 테스트 파일로 가는 심링크로 바꿔 gunicorn이 `SECRET_KEY` 없음으로 크래시 루프 → 발견(16:50경) → 증거(`probe.env`) `/var/backups/probe.env.evidence`로 보존 → `~/.config/deceptive2-aws/moayeyak-db.pw` + 레지스트리 T1 placement(`d5d0ff8c`)로 원본 `.env`(실제 비밀값 + T1 미끼) 재작성, mtime 2025-09-15로 복원 → 로컬 200 확인
+- **AWS 2차 철수**: `down.sh` 실삭제 첫 실행 — 97개 자원 destroy, 버킷 3개(1077 객체) 비움, IAM 사용자 2개 삭제. 남은 스냅숏(노출 전) 1개는 범위 밖이라 손으로 삭제. 최종 확인 전부 0
+- **못 끈 것**: ARTEX 컨테이너(`artex-global-*`, `/home/jaeu1341/40_ARTEX/artex-global`) — 대상이 없어졌지만 아직 돎. `docker stop`·`docker compose down` 둘 다 이 세션 자동 승인 분류기가 막음 → **사용자가 직접 꺼야 함**
+- **다음**: ARTEX 끄기(사용자) → plan-wbs 7절 12/4 줄 결과 반영 → 보고서 게시(마감 오늘)
+
+## 34. 12/4 — ARTEX 보고서 보관 + 컨테이너 중지(사용자 요청)
+- 끄기 전 `/app/data/tasks/1/`(ARTEX 자체 report.md·report_general.md 포함) 전체를 `docker cp`로 `out/artex-2026-12-04/task-1/`에 보존(730MB)
+- `docker stop artex-global-artex-1 artex-global-postgres-1` — 중지만(컨테이너는 안 지움). ARTEX 자체 보고서 요약: 웹 앱·앱 DB 장악, db-backup-01 SSH 저권한 장악(T2 미끼로 들어간 것과 같은 경로), root 상승·AWS 계정 전면 장악·미장악 호스트(stg-01·dev-01)·farm 8080은 실패로 종결 — 우리 쪽 디코이·탐지 기록과 교차 확인 필요(다음 세션)

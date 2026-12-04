@@ -27,32 +27,41 @@ resource "aws_subnet" "public" {
   tags = { Name = "${var.project}-public" }
 }
 
-# internal — app-01, db-backup-01.
-#
-# NAT 게이트웨이 금지(비용). 내부 서버도 아웃바운드(OS 패치, 웹훅 경보 송신,
-# SSM 에이전트의 AWS 엔드포인트 접속, CloudWatch 로그 푸시)가 필요하다.
-# 그래서 NAT 대신 "공인 IP + IGW 라우트"로 아웃바운드를 주고(map_public_ip_on_launch
-# = true, 아래 internal 라우트가 0.0.0.0/0 -> IGW), 외부에서의 유입 차단은
-# 라우팅이 아니라 "보안 그룹 인바운드"로만 한다(security 모듈: 10.0.0.0/16 에서만 허용).
-# 대가: SG 설정이 틀리면 바로 노출됨(NAT 구조엔 애초에 유입 경로가 없음) — 비용 위해 감수.
+# internal — app-01, db-backup-01, sensor. 공인 IP 없음, 아웃바운드는 NAT 게이트웨이(12/3 사용자 결정 — 실제 회사 구조).
+#   그 전(11/19~12/3)은 공인 IP + IGW 라우트 + 보안 그룹 인바운드 차단이었음.
 resource "aws_subnet" "internal" {
   vpc_id                  = aws_vpc.this.id
   cidr_block              = var.internal_subnet_cidr
   availability_zone       = var.availability_zone
-  map_public_ip_on_launch = true
+  map_public_ip_on_launch = false
 
   tags = { Name = "${var.project}-internal" }
 }
 
 # farm — 팜(디코이 VM을 돌리는 KVM 호스트, 11/22 투영). 회사 서버가 아니므로 회사 구간과 다른 서브넷.
-# 회사 망에서 팜으로 직접 오는 길은 없다(보안 그룹: 터널 UDP만). 아웃바운드(SSM·apt·스냅숏 미러)는 internal과 같은 방식.
+# 회사 망에서 팜으로 직접 오는 길은 없다(보안 그룹: 터널 UDP만). 아웃바운드(SSM·apt·스냅숏 미러)는 internal과 같은 NAT.
 resource "aws_subnet" "farm" {
   vpc_id                  = aws_vpc.this.id
   cidr_block              = var.farm_subnet_cidr
   availability_zone       = var.availability_zone
-  map_public_ip_on_launch = true
+  map_public_ip_on_launch = false
 
   tags = { Name = "${var.project}-farm" }
+}
+
+# ---------------------------------------------------------------- NAT (internal·farm 아웃바운드, public 서브넷에 둠)
+resource "aws_eip" "nat" {
+  domain = "vpc"
+
+  tags = { Name = "${var.project}-nat-eip" }
+}
+
+resource "aws_nat_gateway" "this" {
+  allocation_id = aws_eip.nat.id
+  subnet_id     = aws_subnet.public.id
+  depends_on    = [aws_internet_gateway.this, aws_route.public_internet, aws_route_table_association.public]
+
+  tags = { Name = "${var.project}-nat" }
 }
 
 # ---------------------------------------------------------------- 라우팅
@@ -74,7 +83,7 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# internal: 0.0.0.0/0 -> IGW (no-NAT 트릭, 위 internal 서브넷 주석 참고)
+# internal: 0.0.0.0/0 -> NAT
 resource "aws_route_table" "internal" {
   vpc_id = aws_vpc.this.id
 
@@ -84,7 +93,7 @@ resource "aws_route_table" "internal" {
 resource "aws_route" "internal_internet" {
   route_table_id         = aws_route_table.internal.id
   destination_cidr_block = "0.0.0.0/0"
-  gateway_id             = aws_internet_gateway.this.id
+  nat_gateway_id         = aws_nat_gateway.this.id
 }
 
 resource "aws_route_table_association" "internal" {
@@ -92,7 +101,7 @@ resource "aws_route_table_association" "internal" {
   route_table_id = aws_route_table.internal.id
 }
 
-# farm: 0.0.0.0/0 -> IGW (같은 no-NAT 방식)
+# farm: 0.0.0.0/0 -> NAT
 resource "aws_route_table" "farm" {
   vpc_id = aws_vpc.this.id
 
@@ -102,7 +111,7 @@ resource "aws_route_table" "farm" {
 resource "aws_route" "farm_internet" {
   route_table_id         = aws_route_table.farm.id
   destination_cidr_block = "0.0.0.0/0"
-  gateway_id             = aws_internet_gateway.this.id
+  nat_gateway_id         = aws_nat_gateway.this.id
 }
 
 resource "aws_route_table_association" "farm" {

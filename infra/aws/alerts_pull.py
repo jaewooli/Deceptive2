@@ -20,8 +20,11 @@ def fetch(start_ms, group=GROUP, pattern='"received_at"'):
             "--filter-pattern", pattern, "--output", "json"]
     ev, token = [], None
     while True:
-        r = json.loads(subprocess.run(args + (["--next-token", token] if token else []), check=True,
-                                      capture_output=True, text=True).stdout)
+        p = subprocess.run(args + (["--next-token", token] if token else []), capture_output=True, text=True)
+        if p.returncode:   # 12/3: 일시적 API 오류 한 번에 수신기가 죽어 30분 공백 → 이번 회차만 건너뛰고 다음 회차에 같은 시각부터 다시
+            print(time.strftime("%H:%M:%S"), "조회 실패(다음 회차에 다시):", p.stderr.strip()[-200:], flush=True)
+            return []
+        r = json.loads(p.stdout)
         ev += r.get("events", [])
         token = r.get("nextToken")
         if not token:

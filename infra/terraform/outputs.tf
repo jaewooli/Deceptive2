@@ -11,7 +11,7 @@ output "subnets" {
 }
 
 output "hosts" {
-  description = "aws.yml hosts.<이름>.instance_id·ip — 미끼·보안 그룹·서사는 사설 IP 기준(공인 IP는 재시작 때 안 바뀜: EIP)"
+  description = "aws.yml hosts.<이름>.instance_id·ip — 미끼·보안 그룹·서사는 사설 IP 기준(공인 IP는 web-01만 — EIP, 나머지는 null)"
   value = {
     for name, h in {
       "web-01"       = module.web_01

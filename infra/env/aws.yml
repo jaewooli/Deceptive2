@@ -14,24 +14,24 @@ access:
   run_py: "{root}/infra/aws/ssh.sh {host} 'sudo python3 -'"   # 출발지 포렌식 수집기(표준입력, tty 없음)
   run_decoy: ~                 # 투영 디코이 안쪽: 회사 서버에 SSM으로 들어가 그 서버에서 디코이로 ssh
 hosts:
-  web-01: {group: company, instance_id: i-0acce2a859da45c5f}
-  app-01: {group: company, instance_id: i-0ed255eac1f85a40c}
-  db-backup-01: {group: decoys, instance_id: i-0e8970a5e8e900acd, ip: 10.0.2.77}
-  sensor: {group: sensors, instance_id: i-02b54c92a2c779dfc}
-  farm: {group: farms, instance_id: i-082a39b2d8021e6ba}
+  web-01: {group: company, instance_id: i-09c3027a43de50375}
+  app-01: {group: company, instance_id: i-0a846c70ab75d5c66}
+  db-backup-01: {group: decoys, instance_id: i-0655e05cfbbe12cb7, ip: 10.0.2.38}
+  sensor: {group: sensors, instance_id: i-066b9029de6aac8a7}
+  farm: {group: farms, instance_id: i-0fc54b93804e3ee2b}
 notify:
   webhook_url: ~               # 경보 수신기 Lambda URL(토큰 포함, 비밀값) — render 때 NOTIFY_WEBHOOK_URL로 주입(terraform output -raw alert_webhook_url)
   farm_webhook_url: ~
   format: json                 # 로컬과 같게 — 상관기(forensics/)가 json 본문을 읽음
 
 farm:
-  tunnel_endpoint: 10.0.3.231    # 팜 서브넷(10.0.3.0/24) 주소
+  tunnel_endpoint: 10.0.3.72    # 팜 서브넷(10.0.3.0/24) 주소
   persist: true                # 재부팅 뒤 자동으로 살아나야 함
   instance_type: m8i.large             # metal 또는 중첩 지원(C8i·M8i·R8i + NestedVirtualization=enabled) — 서울 리전 확인 후(local-aws-parity 3절)
   guest:
     cpus: 2
     disk_gb: 8                 # EC2 기본 루트 볼륨
-    base_image: /var/cache/ami/ami-080d70bfc072d03f1.qcow2   # 이웃 서버 AMI 루트 스냅숏 그대로(infra/aws/ami-to-farm.sh, 12/1) — 커널 -aws 등 이웃과 같은 디스크
+    base_image: /var/cache/ami/ami-03564ba4dff30d24e.qcow2   # 이웃 서버 AMI 루트 스냅숏 그대로(infra/aws/ami-to-farm.sh, 12/1) — 커널 -aws 등 이웃과 같은 디스크
     meta: infra/aws/guest_meta.py   # EC2 모양: 이웃 IMDS를 긁어 디코이 값으로(팜 meta.py가 IMDSv2·DHCP로 답함)
     mirror_from: ~             # EC2 모드 에이전트는 IAM 역할을 씀 — 복사할 파일 없음
     mirror_files: []

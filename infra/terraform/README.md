@@ -35,7 +35,7 @@ modules/
 | farm | farm | m8i.large(중첩) 또는 *.metal | farm(UDP 51820 ← sensor, 51821~ ← web·app) | ssm |
 
 ## 설계 메모 — 왜 이렇게
-- **NAT 금지** → internal·farm 서브넷도 `0.0.0.0/0 → IGW` + EIP로 아웃바운드. 외부 유입 차단은 **보안 그룹 인바운드**로만
+- **NAT 게이트웨이**(12/3 사용자 결정) → internal·farm 서브넷은 `0.0.0.0/0 → NAT`, 공인 IP 없음. EIP는 web-01과 NAT만(계정 EIP 한도 5 — 이전 구성에서 바꿀 때는 apply 두 번: 첫 번째는 기존 EIP 반납 전에 NAT EIP를 요청해 AddressLimitExceeded)
 - **서버 안에서 보이는 이름**(IMDS): 보안 그룹 이름(`meta-data/security-groups`), 인스턴스 프로파일·역할 이름(`iam/info`). 그래서 디코이 SG를 `moayeyak-decoy-sg` → **`moayeyak-db-backup-sg`**(11/26 — 예전 이름은 디코이 안에서 curl 한 번에 "decoy"를 보여 줬음). 인스턴스 태그는 `instance_metadata_tags = disabled`로 IMDS에 안 보이게
 - **세 회사 서버는 같은 모양**: 같은 AMI·타입·IMDS 설정(토큰 필수, hop 2 = Ubuntu 24.04 AMI 기본)·디스크·user_data 없음
 - **AMI 교체 방지**: `ignore_changes = [ami]` — 새 AMI가 나와도 서버를 다시 만들지 않음(호스트 키·데이터·서사 흔적 소실 방지). 패치는 서버 안 unattended-upgrades
