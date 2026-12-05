@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 기준선 정상 작업 — db-backup-01 디코이 (근거: scenarios/baseline/db-backup-01.md D1~D6). 사람이 없는 서버 → 자동 작업만
+# 기준선 정상 작업 — db-backup-01 디코이 (근거: scenarios/baseline/fp-analysis.md 부록(db-backup-01) D1~D6). 사람이 없는 서버 → 자동 작업만
 #   LAB=infra/aws/lab.sh [MULT=1] [BASELINE_HEAVY=1] scenarios/baseline/run-db-backup-01.sh
 #   D5: 이 스크립트의 관리 접속 자체가 "관리자 점검" — sshd·세션 경보가 나는 것이 맞다(11/30 관리 접속 소음 억제 재료)
 set -euo pipefail

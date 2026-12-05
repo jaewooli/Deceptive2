@@ -6,7 +6,7 @@
 {farm} | has | ip rule show pref 0 | lookup local | 팜: local 규칙 pref 0
 app-01 | has | ip rule show pref 0 | lookup local | app-01: local 규칙 pref 0
 web-01 | has | ip rule show pref 0 | lookup local | web-01: local 규칙 pref 0
-# 팜의 기본 경로·main/default 규칙은 팜 장치가 건드리지 않는다(WSL2 팜 = 사용자 작업 환경, docs/operations.md B부)
+# 팜의 기본 경로·main/default 규칙은 팜 장치가 건드리지 않는다(WSL2 팜 = 사용자 작업 환경, docs/guide.md 운영 B부)
 {farm} | has | ip rule show | ^32766:\s+from all lookup main | 팜: main 규칙 그대로
 {farm} | hasnt | ip rule show | ^([1-9]|[1-3][0-9]|4[0-8]):\s | 팜: pref 1~48에 낯선 규칙 없음(팜 규칙은 49~)
 # networkd가 외래 규칙·경로를 지우지 않게(networkd를 쓰는 서버만 — WSL2 팜은 networkd 없음)

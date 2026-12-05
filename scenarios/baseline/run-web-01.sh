@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 기준선 정상 작업 — web-01 (근거: scenarios/baseline/web-01.md W1~W13). 공격 행동 없음, 새 작업 범주 없음
+# 기준선 정상 작업 — web-01 (근거: scenarios/baseline/fp-analysis.md 부록(web-01) W1~W13). 공격 행동 없음, 새 작업 범주 없음
 #   LAB=infra/aws/lab.sh [MULT=1] [BASELINE_HEAVY=1] scenarios/baseline/run-web-01.sh
 #   W4 DB 확인은 개발자가 아는 비밀번호로(저장소 밖 ~/.config/deceptive2-aws/moayeyak-db.pw — 서버의 .env를 읽지 않음)
 #   W12 미끼 배포·교체는 관리 쪽에서 한 번: engine.py rotate <ID> (이 스크립트 밖 — 배포 채널 자체의 오탐)

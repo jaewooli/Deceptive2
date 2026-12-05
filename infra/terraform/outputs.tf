@@ -82,3 +82,8 @@ output "experiment" {
   value       = var.experiment ? { user = aws_iam_user.experiment[0].name, trail_log_group = module.cloudtrail.trail_log_group } : null
 }
 
+
+output "uptime" {
+  description = "가용성 감시 Lambda(infra/aws/uptime.sh arm|disarm|status)"
+  value       = { function = module.uptime.function_name, log_group = module.uptime.log_group }
+}

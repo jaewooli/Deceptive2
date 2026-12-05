@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""미끼 배포 엔진 — Illusive식 맥락 기반 원격 배포(vendor.md A부 문제 1)를 Ansible 위에.
+"""미끼 배포 엔진 — Illusive식 맥락 기반 원격 배포(docs/design.md D부 문제 1)를 Ansible 위에.
   python3 baits/engine.py collect          서버 맥락 수집(읽기 전용) → out/baits/context/<호스트>.json
   python3 baits/engine.py plan             맥락 + 레지스트리 → 새로 둘 자리 / 맥락이 사라진 자리(회수 후보)
   python3 baits/engine.py apply            plan대로 배치하고 레지스트리에 기록

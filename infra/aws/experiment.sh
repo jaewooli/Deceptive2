@@ -2,7 +2,7 @@
 # 공개 노출 실험(plan-wbs 5절, 성공 판정 제외 — 피드백 [14:05] "실제 공격자가 반응하는지"). 12/2 사용자: 24시간만.
 #   source infra/aws-env.sh
 #   infra/aws/experiment.sh check    # 노출 전 체크리스트만(바꾸지 않음)
-#   infra/aws/experiment.sh start    # 체크리스트 → 노출 → 24시간 뒤 자동 stop 예약
+#   infra/aws/experiment.sh start    # 체크리스트 → 노출 → 24시간 뒤 자동 stop 예약 (NO_PUBLIC=1: 인터넷에 안 열고 같은 조건만 — ARTEX 추가 실험)
 #   infra/aws/experiment.sh stop     # 중단 스위치: 보안 그룹 원복 · 공개 파일 제거 · T7 키 삭제 · 원자료 내려받기 (Budgets 알림 때도 이것)
 #   infra/aws/experiment.sh status
 #   infra/aws/experiment.sh resume   # PC가 잠들었거나 다시 켜졌을 때: 빠진 경보 받기 + 감시 재개 + 중단 예약 다시
@@ -88,10 +88,12 @@ EOP
 nginx -t 2>/dev/null && systemctl reload nginx
 """)
 PY
-    say "④ 보안 그룹 80/443 ← 0.0.0.0/0 (설명 public)"
     sg=$(web_sg)
+    if [ "${NO_PUBLIC:-0}" = 1 ]; then say "④ 인터넷 공개 안 함(NO_PUBLIC=1 — ARTEX만, 12/5 추가 실험): 80/443은 관리 IP만"
+    else say "④ 보안 그룹 80/443 ← 0.0.0.0/0 (설명 public)"
     for p in 80 443; do aws ec2 authorize-security-group-ingress --group-id "$sg" \
       --ip-permissions "IpProtocol=tcp,FromPort=$p,ToPort=$p,IpRanges=[{CidrIp=0.0.0.0/0,Description=public}]" >/dev/null 2>&1 || true; done
+    fi
     pub=$(tf hosts | python3 -c 'import json,sys;print(json.load(sys.stdin)["web-01"]["public_ip"])')
     now=$(date -Is)
     printf '{"started": "%s", "hours": %s, "web_public_ip": "%s", "t7_key": "%s", "snapshot": "%s", "security_group": "%s"}\n' \

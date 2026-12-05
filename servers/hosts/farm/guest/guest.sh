@@ -289,7 +289,7 @@ online() {
   umount_disk "$n"
   # shellcheck disable=SC1090
   . "$ETC/$n.env"
-  [ "$PERSIST" = true ] && systemctl enable -q "guest@$n"   # WSL2 팜은 부팅 자동 시작 없음(docs/operations.md B부)
+  [ "$PERSIST" = true ] && systemctl enable -q "guest@$n"   # WSL2 팜은 부팅 자동 시작 없음(docs/guide.md 운영 B부)
   systemctl start "guest@$n"
   echo "$n 시작"
 }

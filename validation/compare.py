@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""구별 단서 판정 (checks.md 43개, 자동 층·사람 층). collect.sh·probe.sh·botprobe.sh 원자료를 받아 항목별로 판정한다.
+"""구별 단서 판정 (validation/README.md(검사 항목) 43개, 자동 층·사람 층). collect.sh·probe.sh·botprobe.sh 원자료를 받아 항목별로 판정한다.
   python3 -I validation/compare.py <대상.txt> <비교.txt> [--probe …] [--bot …] [--addrs …] [--role backup|stale|company] [--account 계정] [--last-use YYYY-MM-DD] [--name 이름] [--allow 정규식] > report.md
 역할 프로필(11/29, HANDOFF 4절 6번 — 전엔 db-backup-01에 고정):
   backup  (기본) db-backup-01 — 계정 backup, 2025-09 S3 전환 뒤 방치, 덤프·rsync·복원 DB

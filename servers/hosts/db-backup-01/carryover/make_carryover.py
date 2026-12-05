@@ -2,7 +2,7 @@
 """재구축(2026-11) 때 옛 백업 서버에서 rsync -a로 옮겨 온 것을 만든다. db-backup-01에서 root로 한 번 실행하고, 이 디렉터리는 지운다.
   sudo python3 -I make_carryover.py --app-ip 10.0.2.10
 
-만드는 것 (docs/design.md A부 4절 서사, validation/checks.md A·C·F)
+만드는 것 (docs/design.md A부 4절 서사, validation/README.md(검사 항목) A·C·F)
   - `backup` 계정(uid 34, 배포판 기본)을 쓰던 상태로: 홈 /backup, 셸 bash, bash_history, rrsync 제한 키(app-01발)
   - /backup/dumps: app-01이 매일 밤 rsync로 보낸 pg_dump. 보존 정책 = 최근 30개 + 매월 첫 덤프(11/22 결정)
     덤프 머리말의 PG 버전은 그날 noble-security에 있던 버전(Launchpad 배포 이력), 16.10 전에는 \\restrict 줄 없음

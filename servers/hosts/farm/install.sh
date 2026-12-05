@@ -2,7 +2,7 @@
 # farm — 투영 팜(벤더 투영의 중앙 팜 쪽). 디코이는 KVM VM(guest/guest.sh, 11/23 결정 B), 센서와는 WireGuard로만 잇는다.
 # root로, 여러 번 실행해도 결과가 같다.
 #   sudo PERSIST=true|false ./install.sh <센서 공개키>
-#   PERSIST(환경 프로필 farm.persist): true = 재부팅 뒤 자동으로(AWS), false = 런타임만 — sysctl 파일·유닛 enable 없음(WSL2 팜, docs/operations.md B부)
+#   PERSIST(환경 프로필 farm.persist): true = 재부팅 뒤 자동으로(AWS), false = 런타임만 — sysctl 파일·유닛 enable 없음(WSL2 팜, docs/guide.md 운영 B부)
 # 이 스크립트는 센서와의 터널(relay)과 응답 경로표(120)만. 디코이(KVM VM)·디코이별 응답 규칙·탭 주소는 guest/guest.sh
 # 디코이 안에서 보이는 것: 자기 NIC에 투영 주소, 기본 게이트웨이 = 그 서브넷의 .1(팜 쪽 탭이 맡음, proxy ARP)
 # 키: 처음 실행 때 /etc/wireguard/relay.key를 만들고 공개키를 출력한다(저장소에 넣지 않음)

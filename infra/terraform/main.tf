@@ -83,6 +83,18 @@ module "alerts" {
   project = var.project
 }
 
+# 가용성 감시·자동 복구(12/5): VPC 안 Lambda가 1분마다 web-01 HTTP 확인 → 2분 실패면 경보 + SSM 복구. 서버엔 설치 없음
+module "uptime" {
+  source          = "./modules/uptime"
+  project         = var.project
+  vpc_id          = module.network.vpc_id
+  subnet_id       = module.network.internal_subnet_id
+  web_sg_id       = module.security.web_sg_id
+  web_private_ip  = module.web_01.private_ip
+  web_instance_id = module.web_01.instance_id
+  notify_url      = coalesce(var.alert_webhook_url, module.alerts.webhook_url)
+}
+
 # ---------------------------------------------------------------- 회사 서버 3대(같은 모양 — 디코이만 다르면 단서)
 # EIP(web-01)는 IGW 가 VPC 에 붙은 뒤에만 연결된다. EIP→ENI→서브넷 경로엔 IGW 가 없어 순서를 강제(depends_on)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 로컬 팜 = WSL2 자신(AWS 팜과 같은 구조: 한 OS가 KVM + 터널·라우팅, docs/design.md C부). 사용자 작업 환경이므로 docs/operations.md B부의 약속대로:
+# 로컬 팜 = WSL2 자신(AWS 팜과 같은 구조: 한 OS가 KVM + 터널·라우팅, docs/design.md C부). 사용자 작업 환경이므로 docs/guide.md 운영 B부의 약속대로:
 #   부팅 자동 시작 없음(wsl --shutdown = 완전 복구), 팜이 만든 것만 지움, eth0·기본 경로·기본 규칙은 안 건드림, 올리기 전 상태를 기준선으로 저장
 #   infra/local-vm/farm-host.sh up      # 패키지·모듈 확인 → 기준선 저장 → relay 터널(센서 쪽도 새 키로) → 있던 트랩·디코이 다시 켬
 #   infra/local-vm/farm-host.sh down    # 디코이·트랩 정지 → 터널·규칙·경로·nft·TTL·Docker 허용 줄 제거 → sysctl 기준선으로
@@ -11,7 +11,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 LAB="$ROOT/infra/local-vm/lab.sh"
 CTL=${CTL_PY:-$HOME/.cache/deceptive2-ctl/bin/python}
 BASE="$ROOT/out/local-farm"
-sudo -n true 2>/dev/null || { echo "sudo(비밀번호 없음)가 필요 — docs/operations.md B부" >&2; exit 2; }
+sudo -n true 2>/dev/null || { echo "sudo(비밀번호 없음)가 필요 — docs/guide.md 운영 B부" >&2; exit 2; }
 
 snapshot() {  # 비교·복구용 상태 기록(파일은 저장소 밖 out/)
   install -d "$BASE"

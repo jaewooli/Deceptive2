@@ -48,3 +48,19 @@ forensics/scenario.sh                                   # 회귀 시나리오(�
 | `suppress.yml`·`suppress.py` | 기준선 오탐 억제 규칙(S1~S6, 규칙마다 근거 작업). 원자료는 안 바꾸고 체인·포렌식·시나리오 판정·차단 판정이 읽음. `python3 forensics/suppress.py report --from-line N [-v]` = 미끼 유형별 경보/억제 집계 | `scenarios/baseline/fp-analysis.md`. 서버에 두지 않는 이유: "cron·clamscan은 무시"가 보이면 우회법이 됨(12/1 사용자 결정) |
 | `respond.py` | 차단 모드(Zscaler 자동 격리 대응). 기준선 오탐 0건 유형 = 미끼 **사용**(디코이 sshd 미끼 키·PG 미끼 계정·backup-legacy 키)만 격리 대상. `config.yml response.mode` detect(기본)/block, 방식은 환경 프로필 `response.method`: `security_group`(AWS 사고 대응 가이드 — 원래 SG 태그 → 포렌식 대기 → ir-flush로 추적 해제 → ir-isolation → EBS 스냅숏) / `deflect`(Attivo Deflect 격리 — 새 아웃바운드 전부 디코이로, 수신기·팜 제외). `watch`·`isolate`·`release`·`status` | fp-analysis.md 7절, 시나리오 4 |
 | `exposure.py` | 노출 제거(Illusive ASM 대응) 자동 탐색 — 표준입력 수집기로 회사 서버의 SSH 키·AWS 자격증명·평문 비밀·셸 기록·프로세스 환경·연결을 찾아 **값 단위로** 레지스트리 미끼와 실제 노출을 나눔. 삭제는 안 함 | 변경 F, 11/27 결정 |
+
+---
+
+# detection/ — AWS 쪽 탐지 (옛 detection/README.md)
+<!-- 옛 detection/README.md (12/6 문서 통합) -->
+
+호스트에 설치되는 룰은 `servers/detection/`에 있다.
+
+- CloudTrail(평소 단일 리전) → EventBridge → 경보 수신기(Lambda 함수 URL, `infra/terraform/modules/alerts`) → CloudWatch Logs → 관리 PC `infra/aws/alerts_pull.py`: `backup-legacy` 키(T6 2차), 실험 키(T7). 읽기 전용 호출도 전달됨(`ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS`)
+- 침투 체인 상관분석·억제 규칙·출발지 포렌식 코드는 `forensics/`(`chain.py`·`suppress.yml`·`correlate.py`)
+- 미끼 ID 대응(서버 밖에서만): 디코이 PG 알림의 `user` — `report_ro` → T1, `sync_svc` → T5. 서버의 `moa-notify` 설정에는 이 목록을 두지 않는다(11/20 결정)
+- 근거: `docs/archive/plan-wbs.md` 3절 기능 2·4, 5절 성공 기준
+- 웹훅 URL은 커밋 금지(배포 시 주입)
+
+## 회귀 테스트
+**두 곳에 걸친 미끼: T6**(CloudTrail 2차 여기 / 호스트 1차 `servers/detection/`). 어느 쪽을 고쳐도 시나리오 재실행.

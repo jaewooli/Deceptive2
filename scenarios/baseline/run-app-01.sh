@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 기준선 정상 작업 — app-01 (근거: scenarios/baseline/app-01.md A1~A14, plan-wbs 5절 "기준선(시간 압축 방식)")
+# 기준선 정상 작업 — app-01 (근거: scenarios/baseline/fp-analysis.md 부록(app-01) A1~A14, plan-wbs 5절 "기준선(시간 압축 방식)")
 #
 # 48시간을 기다리지 않고, 정상 작업을 "48시간 상당 횟수"만큼 반복 실행해 오탐 기준선을 만든다(11/29 저녁).
 # 11/30에 이 결과를 app-01.md 의 "예상 오탐"과 비교 → 오탐 낸 작업만 억제 규칙(12/1) → 미끼 유형별 자동 차단 판정.

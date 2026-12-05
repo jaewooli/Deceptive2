@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sensor — 투영 센서(벤더 투영의 센서 쪽, docs/vendor.md A부 문제 2). root로, 여러 번 실행해도 결과가 같다.
+# sensor — 투영 센서(벤더 투영의 센서 쪽, docs/design.md D부 문제 2). root로, 여러 번 실행해도 결과가 같다.
 #   sudo ./install.sh tunnel <팜 엔드포인트 host:port> <팜 공개키>        # 팜과의 터널(relay). 공개키를 출력
 #   sudo ./install.sh add <투영 NIC> <투영 주소/접두> <게이트웨이|->       # 투영 하나 추가(디코이 하나 = NIC 하나, HANDOFF 9절 MAC 묶임)
 #   sudo ./install.sh remove <투영 주소>                                     # 흔적 없이 빼기

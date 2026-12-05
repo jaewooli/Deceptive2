@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 구별 단서 수집 (checks.md 항목별 원자료). 대상 서버에서 root로, 파일을 남기지 않게 stdin으로 실행한다.
+# 구별 단서 수집 (validation/README.md(검사 항목) 항목별 원자료). 대상 서버에서 root로, 파일을 남기지 않게 stdin으로 실행한다.
 #   로컬 VM : infra/local-vm/vm.sh ssh 'sudo bash -s' < validation/collect.sh > out/validation/<날짜>/<호스트>.txt
 #   AWS     : 같은 내용을 SSM Run Command(AWS-RunShellScript)로 (11/29)
 # 읽기 전용: 설정·서비스·파일을 바꾸지 않는다. 단, 측정 자체가 남기는 흔적은 막을 수 없다

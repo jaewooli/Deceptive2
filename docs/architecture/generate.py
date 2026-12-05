@@ -138,7 +138,7 @@ def render(on):
     # 디셉션 인프라(팜·센서) — 투영이나 트랩이 있을 때만
     if P or T:
         s.add(f'<rect x="580" y="{640 + DY}" width="545" height="200" rx="16" fill="#f3e5f5" stroke="#8e24aa" stroke-width="2" stroke-dasharray="10 6"/>')
-        s.label(600, 670, "디셉션 인프라 · 공격자에겐 안 보임", "#6a1b9a", size=17)
+        s.label(600, 670, "디셉션 인프라 · 회사 망에서 직접 오는 길 없음", "#6a1b9a", size=17)
         farm_sub = " · ".join(x for x, ok in (("디코이 VM", P), ("트랩", T)) if ok)
         s.box(880, 690, 225, 120, "팜", farm_sub, stroke="#8e24aa", center=True)
         if P:

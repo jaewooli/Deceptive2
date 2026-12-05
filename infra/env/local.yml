@@ -37,7 +37,7 @@ notify:
 farm:
   # 센서·EDH가 터널을 거는 팜 주소 — VM에서 본 WSL2(QEMU 사용자망). AWS는 팜 서브넷 주소
   tunnel_endpoint: 10.0.2.2
-  # 부팅 때 자동 시작 안 함 — WSL2는 사용자 작업 환경, `wsl --shutdown`이 항상 완전 복구(docs/operations.md B부)
+  # 부팅 때 자동 시작 안 함 — WSL2는 사용자 작업 환경, `wsl --shutdown`이 항상 완전 복구(docs/guide.md 운영 B부)
   persist: false
   guest:
     cpus: 2                    # 랩 VM과 같은 2(WSL2 위 1단 KVM이라 3중 중첩 문제 없음)
@@ -45,7 +45,7 @@ farm:
     # 디코이 출발 이미지 = 이웃(진짜 서버)과 같은 serial — 로컬은 랩 VM이 쓴 바로 그 파일(11/23: 팜이 새로 받은 이미지는 serial이 달랐음)
     base_image: ~/.cache/deceptive2-vm/noble-server-cloudimg-amd64.img
     meta: ~                    # EC2 모양 전용(aws.yml) — 로컬은 NoCloud seed
-    # 로컬 랩 VM에만 손으로 둔 파일(infra/loadtest/README.md: CloudWatch 에이전트 onPremise용 AWS 문서 예시 키) — 디코이도 같게.
+    # 로컬 랩 VM에만 손으로 둔 파일(infra/README.md(loadtest): CloudWatch 에이전트 onPremise용 AWS 문서 예시 키) — 디코이도 같게.
     # 값은 저장소에 두지 않고 빌드 때 진짜 서버에서 그대로 복사(권한·소유자·시각 유지). 없으면 공통 베이스의 fetch-config가 실패(11/23)
     mirror_from: app-01
     mirror_files: [/root/.aws/credentials, /root/.aws/config]
