@@ -230,12 +230,11 @@
 | 블렌딩(Acalvio·Hologram) | ✅ 규칙으로 | AI는 근거를 설명할 수 없음. 규칙이면 왜 그 값인지 설명 가능 |
 | 클라우드 허니토큰(Canary·Acalvio) | ✅ | 장기 키 방치는 흔한 침해 패턴. CloudTrail 지연을 직접 잼 |
 | 출발지 포렌식 + tar-pit(Illusive US10382484) | ✅ | 대응자에게 가장 급한 정보 = "어느 진짜 서버가 털렸나" |
-| 디코이 행동 기록(Attivo·IllusionBLACK) | ✅ | 공통 감사 규칙으로 디코이 전용 흔적 없이 |
-| 자동 격리(Zscaler) | ✅ 미끼 값 사용에만 | 오탐 0 유형에만 의미 — 기준선 뒤에 정함 |
+| 디코이 행동 기록(Attivo) | ✅ | 공통 감사 규칙으로 디코이 전용 흔적 없이 |
 | 연결 전환 Deflect(Attivo) | ✅ 닫힌 TCP 포트 + 격리 모드 | 실패한 아웃바운드 근사는 안 함(사용자 결정) |
 | 노출 제거 ASM·ADAssessor | ✅ 탐색·분류만 | 디셉션 전에 실제 노출을 없애는 원칙. 자동 삭제는 안 함 |
 | AD 응답 조작(ADSecure) | ❌ | Windows AD가 없음 |
-| 에뮬레이션 대량 디코이(MirageMaker) | ❌ | 에뮬레이션이 들키는 것을 이미 봄. 넓이는 투영으로 |
+| 에뮬레이션 대량 디코이 | ❌ | 에뮬레이션이 들키는 것을 이미 봄. 넓이는 투영으로 |
 | AI 자동 배치(Acalvio) | ❌ | 근거를 설명할 수 없는 배치 |
 | EDR·ZTNA 에이전트로 미끼 배포 | ❌ | 그런 에이전트가 없음. 대신 SSM/Ansible |
 | 디코이 안 은닉 감시(Illusive 루트킷) | ❌ | 숨긴 감시는 찾히면 디코이 확정 → 모든 서버에 같은 감시(변경 A) |
@@ -313,34 +312,32 @@
 |---|---|---|
 | Proofpoint Shadow | Illusive Networks | 관리 서버가 엔드포인트에 미끼를 원격 배포(상주 에이전트 없음), 미끼의 목적지는 트랩 서버·AD |
 | SentinelOne Identity + Hologram | Attivo(BOTsink·ThreatStrike·ADSecure) | 실제 OS·골든 이미지 디코이 + 엔드포인트 미끼 + AD 응답 조작·연결 전환 |
-| Zscaler Deception | Smokescreen IllusionBLACK | 에뮬레이션 대량 디코이 + 일부 완전 상호작용(RDP) + ZTNA 에이전트로 미끼 배포·자동 격리 |
 | Acalvio ShadowPlex | — | 중앙 팜 + 구간별 센서 터널로 디코이 투영, AI 블렌딩 |
 | Thinkst Canary | — | 저상호작용 트립와이어·토큰(비교 기준점) |
 
 ### 2. 디셉션의 핵심 문제 6개와 벤더별 해법
 
 #### 문제 1. 미끼를 어떤 경로로 깔 것인가(배포 채널)
-- Illusive: 관리 서버가 엔드포인트 맥락(로그인 사용자, 실행 프로세스)을 읽고 기계별 미끼를 원격 설치 [특허 US10382483][리뷰]. Zscaler·SentinelOne: 이미 깔린 ZTNA·EDR 에이전트에 얹음. Acalvio: AI 추천 + 콘솔 배포
+- Illusive: 관리 서버가 엔드포인트 맥락(로그인 사용자, 실행 프로세스)을 읽고 기계별 미끼를 원격 설치 [특허 US10382483][리뷰]. SentinelOne: 이미 깔린 EDR 에이전트에 얹음. Acalvio: AI 추천 + 콘솔 배포
 - 분석: 기업 환경에서 디셉션의 진짜 비용은 미끼를 만드는 것이 아니라 **수천 대에 깔고 유지하는 경로**다. 원청이라면 "이미 가진 배포 채널에 얹을 수 있는가"로 도입을 판단한다
 - 내 구현: 손 배포 금지, Ansible/SSM으로 배포·교체·회수(변경 C) — `baits/`
 
 #### 문제 2. 진짜처럼 보이면서 개수를 늘리는 법(진정성 × 규모 × 비용)
-- Attivo: 실제 OS + 고객 골든 이미지, 네트워크에 투영(디코이당 자원 비용). Zscaler: 수백 종 에뮬레이션(MirageMaker) + 일부 실제 OS. Acalvio: 중앙 팜 + 센서 터널 투영 + AI 블렌딩. Illusive: 디코이보다 엔드포인트 미끼가 주력
+- Attivo: 실제 OS + 고객 골든 이미지, 네트워크에 투영(디코이당 자원 비용). Acalvio: 중앙 팜 + 센서 터널 투영 + AI 블렌딩. Illusive: 디코이보다 엔드포인트 미끼가 주력
 - 분석: 셋을 다 가진 벤더는 없다. 모두 **넓이(많은 디코이)와 깊이(실제 OS)를 나누고** 하나를 다른 장치로 보완한다. 투영의 실체(Acalvio 특허)는 OS 하나에 IP 여러 개가 아니라, **서로 다른 디코이를 중앙에 두고 네트워크 존재만 구간으로 옮기는 것**
 - 내 구현: 깊이 = 실제 OS 디코이 db-backup-01, 넓이 = 센서 + 중앙 팜(KVM VM)의 투영. 처음의 "한 서버에 IP 여러 개"는 로그인 한 번에 한 대로 드러나 11/22에 버림 — 벤더가 중앙 팜을 택한 이유
 
 #### 문제 3. 감시를 들키지 않고, 끌 수도 없게
-- Illusive: 엔드포인트엔 감시를 두지 않고 **미끼의 목적지(트랩 서버, AD 로그인 실패)에서 탐지**, 고상호작용 디코이 안 감시는 루트킷으로 은닉 [리뷰]. Acalvio: 감시도 팜 쪽 [공식]. SentinelOne·Zscaler: 원래 깔린 EDR·ZTNA 에이전트
+- Illusive: 엔드포인트엔 감시를 두지 않고 **미끼의 목적지(트랩 서버, AD 로그인 실패)에서 탐지**, 고상호작용 디코이 안 감시는 루트킷으로 은닉 [리뷰]. Acalvio: 감시도 팜 쪽 [공식]. SentinelOne: 원래 깔린 EDR 에이전트
 - **분석(가장 중요한 발견)**: EDR 에이전트는 회사의 모든 정상 단말에도 있다. 감시 장치가 단서가 되는 조건은 "있다"가 아니라 **"디코이에만 있다(또는 다르다)"**. 해법은 (a) 감시를 디코이 밖(목적지·팜)으로 빼거나 (b) 감시의 겉모습을 운영 환경과 같게 맞추는 것
 - 내 구현: 모든 서버에 같은 에이전트·같은 감사 규칙(변경 A), 탐지는 목적지(디코이 sshd·PG)와 팜. 디코이 5432도 진짜 PostgreSQL이라 디코이 전용 프로세스가 없다
 
 #### 문제 4. 미끼가 실제 환경에 있을 때 오탐
-- Illusive: 기계별 맥락 미끼, 환경이 바뀌면 갱신. Zscaler: 정상 사용자가 모르는 곳에만 두고 **경보 = 확정 위협 → 자동 격리**. Acalvio: AI 자동 분류
-- 분석: 자동 격리는 **오탐률이 사실상 0일 때만** 성립한다. 오탐 튜닝은 품질 개선이 아니라 어떤 미끼에 자동 대응을 걸 수 있는지 정하는 관문
-- 내 구현: 기준선 오탐 0인 유형(미끼 **값의 사용**)에만 자동 차단, 열람·단순 접촉은 경보만(변경 D, `scenarios/baseline/fp-analysis.md` 7절)
+- Illusive: 기계별 맥락 미끼, 환경이 바뀌면 갱신. Acalvio: AI 자동 분류
+- 내 구현: 오탐을 가르는 것은 미끼 유형이 아니라 단계 — 미끼 **값의 사용**은 확정, 열람·단순 접촉은 경보만(변경 D, `scenarios/baseline/fp-analysis.md` 7절)
 
 #### 문제 5. 경보 뒤에 무엇을 얻나
-- Illusive: 트랩이 응답을 늦추는(tar-pit) 동안 **공격자가 출발한 엔드포인트에 포렌식 도구 투입** [특허 US10382484]. Attivo: 디코이 안 행동 전체 기록. Zscaler: 침해 사용자의 접근 즉시 차단
+- Illusive: 트랩이 응답을 늦추는(tar-pit) 동안 **공격자가 출발한 엔드포인트에 포렌식 도구 투입** [특허 US10382484]. Attivo: 디코이 안 행동 전체 기록.
 - 분석: 대응자에게 가장 급한 정보는 "디코이에서 뭘 했나"보다 **"어느 진짜 서버가 뚫렸나"**. Attivo식은 위협 정보, Illusive식은 사고 대응에 강하다
 - 내 구현: 출발지 포렌식(`forensics/correlate.py`·`collect.py`) + tar-pit, 디코이 행동 기록, 침투 체인(변경 E)
 
@@ -352,7 +349,6 @@
 ### 3. 근거: 벤더별 동작 사실
 - **Illusive**: Deception Management Server + 트랩 서버. "에이전트를 쓰지 않는다"는 정확히는 엔드포인트에 상주 에이전트가 없다는 뜻. 맥락 기반 미끼 [US10382483], 실제 호스트의 안 쓰는 포트를 트랩으로 중계하고 bind 시 양보 [US10404747, "endemic decoy host"], 트랩 tar-pit + 출발 엔드포인트 포렌식 [US10382484], 일부 미끼는 AD 로그인 실패로 경보, 고상호작용 VM + 난독화 루트킷 감시, 노출 제거 모듈 [리뷰]
 - **Attivo/SentinelOne**: BOTsink 실제 OS·골든 이미지 디코이를 투영 [공식], ThreatStrike 가짜 자격증명·SSH·클라우드 키 [공식], 연결 테이블 미끼 [US10375110 "Luring attackers towards deception servers" — 처음엔 Illusive로 잘못 귀속, 11/22 정정]: 페이로드 없는 핸드셰이크로 netstat·ARP에 디코이를 보이고 **페이로드가 오면 공격자**. ADSecure(AD 조회 조작), Deflect(닫힌 포트·악성 연결을 디코이로) [공식]
-- **Zscaler**: IllusionBLACK(BSD 기반 디코이 하이퍼바이저, MirageMaker) [리뷰], ZTNA 에이전트가 미끼 배포, RDP 디코이, 경보 = 확정 위협 → 자동 격리 [공식]
 - **Acalvio**: "Tunneling for Network Deceptions" — 투영 지점은 터널 한쪽, 반대쪽은 디셉션 센터, 디셉션에 그 구간 주소를 할당 [특허·공식]. AI 블렌딩, 에이전트리스 [리뷰·공식]
 - **Canary**: AWS 키 토큰은 Thinkst 계정 CloudTrail 경유, 2~30분 지연 [공식] — 내 5분 기준의 근거로만. 공개 토큰은 TruffleHog가 계정 ID로 판별 [사례] → 키를 내 계정으로 직접 만듦
 
@@ -362,7 +358,7 @@
 | A | 성공 기준 "감시 장치 노출 0" → **"디코이의 감시 흔적이 운영 서버와 같음, 디코이 전용 흔적만 단서"** | 문제 3 | 모든 서버 같은 베이스 |
 | B | 넓이와 깊이를 분리 | 문제 2 | 처음엔 단일 호스트 다중 주소 → 11/22 센서 + 중앙 팜 투영으로 |
 | C | 미끼 배포를 SSM/Ansible로, 회수·교체도 같은 채널 | 문제 1 | `baits/` 엔진 |
-| D | 미끼 유형별 자동 차단 판정, 차단은 오탐 0 유형에만 | 문제 4 | 미끼 값 사용에만 |
+| D | 미끼 유형별 확정 경보 판정 | 문제 4 | 미끼 값 사용만 확정 |
 | E | 경보 때 출발 서버에서 포렌식 스냅숏 | 문제 5 | 출발지 포렌식 + tar-pit |
 | F | 시나리오 전 실제 남은 자격증명 점검 | 문제 6 | `exposure.py` |
 
@@ -388,7 +384,6 @@
 ### 출처
 - Illusive: [Shadow](https://www.proofpoint.com/us/products/identity-threat-detection-response/shadow), [솔루션 브리프](https://www.proofpoint.com/sites/default/files/solution-briefs/pfpt-au-sb-shadow.pdf), [SC 리뷰](https://www.scworld.com/product-test/illusive-networks-illusive), [KuppingerCole](https://www.kuppingercole.com/research/ev80426/illusive-platform), 특허 [US10382483](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10382483) · [US10382484](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10382484) · [US10404747](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10404747)
 - Attivo/SentinelOne: [BOTsink 데이터시트](https://www.asia-net.com.hk/wp-content/uploads/2021/11/Attivo_Networks-Botsink-Family.pdf), [포트폴리오](https://assets.applytosupply.digitalmarketplace.service.gov.uk/g-cloud-13/documents/700039/960932579304887-service-definition-document-2022-05-13-1543.pdf), [디셉션 백서](https://www.mtechpro.com/marketing/newsletter/2019/oct/dyncontent/Attivo_Networks_Understanding_Deception_technology_FINAL_9112019.pdf), [S1](https://fr.sentinelone.com/?p=1639), [S1 블로그](https://www.sentinelone.com/blog/exit-sandman-how-sentinelone-deflects-apt-level-identity-security-risks/), 특허 [US10375110](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10375110)
-- Zscaler: [Deception](https://www.zscaler.com/products/deception), [블로그](https://www.zscaler.com/blogs/product-insights/introducing-integrated-deception-part-world-s-first-and-only-next-gen-ztna), [SC 뉴스](https://www.scworld.com/news/smokescreen-illusionblack), [SC 리뷰](https://www.scworld.com/product-test/smokescreen-technologies-illusionblack-3-7), [Smokescreen](https://www.smokescreen.io/lateral-movement-detection/), [해설](https://www.securityscientist.net/blog/12-questions-and-answers-about-zscaler-deception/)
 - Acalvio: [터널링 블로그](https://www.acalvio.com/blog/cyber-deception/tunneling-for-network-deceptions/), [특허 WO2017189765A1](https://patents.google.com/patent/WO2017189765A1/en), [SC](https://www.scworld.com/news/acalvio-technologies-shadowplex), [CSO](https://www.csoonline.com/article/562559/acalvio-weaves-a-web-of-deception-on-demand.html), [공식](https://www.acalvio.com/?p=2325), [바이어 가이드](https://www.acalvio.com/resources/guide/acalvio-cyber-deception-buyers-guide/)
 - Canary: [AWS 키 토큰](https://docs.canarytokens.org/guide/aws-keys-token.html), [Grafana 사례](https://grafana.com/blog/canary-tokens-learn-all-about-the-unsung-heroes-of-security-at-grafana-labs/)
 
@@ -421,15 +416,7 @@
 | ADSecure | ❌ | — | — | Windows AD 없음 |
 | Deflect | ✅ `deflect` | 들어오는 쪽: 운영 서버의 **닫힌 TCP 포트 전부**를 트랩 터널로, 한 번 LISTEN한 포트는 제외, 출발지별 묶음 경보. 나가는 쪽: 격리 방식 `response.method: deflect` — 새 아웃바운드 전부 → 디코이 | 로컬: 응답 TTL·RST 동일, 지연 8~16ms, 격리 판정 → 0.3~0.8초. AWS 2차에서 켠 채 전환 경보 동작, 격리는 AWS 미검증 | 트랩 서비스가 1개라 나머지 닫힌 포트는 여전히 닫힘. "실패한 아웃바운드 → 디코이" 근사는 안 함(사용자 결정). 규칙은 root면 nft로 보임 |
 
-### 3. Zscaler Deception(Smokescreen)
-| 기능 | 상태 | 어떻게 | 확인 | 벤더와 다른 점·한계 |
-|---|---|---|---|---|
-| 경보 = 확정 위협 → 자동 격리 | ✅ 차단 모드 | `forensics/respond.py` — 미끼 값 사용(디코이 sshd 미끼 키, 디코이 PG 미끼 계정, backup-legacy CloudTrail)만, 억제 제외, 출발이 회사 서버일 때. AWS 사고 대응 순서(SG 태그 → 스냅숏 대기 → 연결 추적 해제 → 격리 SG → EBS 스냅숏). 기본은 탐지 모드 | 시나리오 4(AWS): 판정 → 격리 8.4초, 해제 뒤 복구 | EDR 격리 대신 SG 교체 → SSM 관리 채널도 끊겨 이후 추적이 멈춤 |
-| 서브넷마다 디코이 | ◐ 투영으로 | Acalvio 행 | — | — |
-| RDP 완전 상호작용 | ◐ | 실제 OS SSH 디코이 | — | Linux라 RDP 없음 |
-| MirageMaker·ZTNA 미끼 배포·디코이 직원 | ❌ | — | — | 에뮬레이션은 들킴 / 에이전트 없음 / 범위 밖 |
-
-### 4. Acalvio ShadowPlex
+### 3. Acalvio ShadowPlex
 | 기능 | 상태 | 어떻게 | 확인 | 벤더와 다른 점·한계 |
 |---|---|---|---|---|
 | 중앙 팜 + 센서 터널 투영 | ◐ `projection` | sensor가 투영 주소만 차지 → 출발지 그대로 WireGuard → 팜 KVM VM(stg-01·dev-01), 디코이마다 ENI | 투영 탐지 3.5초 | **원본은 L2, VPC엔 L2가 없어 L3로** |
@@ -439,9 +426,9 @@
 | AI 자동 배치 | ❌ | — | — | 근거를 설명할 수 없음 |
 | 클라우드 허니토큰 | ✅ | T6 `backup-legacy`: 키 파일 열람(감사) + CloudTrail → EventBridge → 경보 수신기 | 시나리오 2: 같은 리전 약 4초 | 평소 단일 리전, 공개 실험 때만 다중 리전(약 2분) |
 
-### 5. Thinkst Canary — 비교 기준점(5분 기준의 근거). 키는 내 계정으로 직접 만듦
+### 4. Thinkst Canary — 비교 기준점(5분 기준의 근거). 키는 내 계정으로 직접 만듦
 
-### 6. 벤더 기능이 아닌 자체 설계(항상 켬)
+### 5. 벤더 기능이 아닌 자체 설계(항상 켬)
 | 구성 | 파일 | 하는 일 |
 |---|---|---|
 | 경보 데몬 `moa-notify` | `servers/detection/moa-notify/` | 모든 서버 공통. sshd·PG·감사·관문·세션 감시 |

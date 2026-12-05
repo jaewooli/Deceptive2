@@ -85,7 +85,7 @@ box(1870, 105, 495, 520, "AWS 관리 서비스", "VPC 밖", [
  ("관리 접속", ["SSM Session Manager (22를 밖에 열지 않음)", "Instance Connect 60초 키"])], "#1565c0", "#f1f7fd")
 box(1870, 690, 495, 760, "관리 PC", "서버에 올라가지 않는 쪽", [
  ("받기", ["alerts_pull.py: CloudWatch → webhook.jsonl", "suppress.yml: 오탐 억제(여기에만 둠)"]),
- ("판단", ["correlate.py: 출발 서버에 collect.py를 보내", "  접속한 프로세스를 찾고 300초 추적", "chain.py: 경보를 공격 경로 하나로 묶음", "respond.py: 기본 detect(기록만),", "  block이면 출발 서버 보안 그룹 교체"]),
+ ("판단", ["correlate.py: 출발 서버에 collect.py를 보내", "  접속한 프로세스를 찾고 300초 추적", "chain.py: 경보를 공격 경로 하나로 묶음"]),
  ("배치·운영", ["baits/engine.py: 수집→계획→배치→교체→회수", "  레지스트리 · 기술 스위치 · notify-config", "exposure.py: 남은 진짜 자격증명 탐색", "infra/: Terraform, up.sh / down.sh"]),
  ("검사", ["infra/checks: 정적·공격자 시점·탐지 10경로", "validation/: 진정성 비교 · scenarios/"])], "#2e7d32", "#f3f8f3")
 

@@ -46,7 +46,7 @@ forensics/scenario.sh                                   # 회귀 시나리오(�
 | 파일 | 하는 일 | 근거 |
 |---|---|---|
 | `suppress.yml`·`suppress.py` | 기준선 오탐 억제 규칙(S1~S6, 규칙마다 근거 작업). 원자료는 안 바꾸고 체인·포렌식·시나리오 판정·차단 판정이 읽음. `python3 forensics/suppress.py report --from-line N [-v]` = 미끼 유형별 경보/억제 집계 | `scenarios/baseline/fp-analysis.md`. 서버에 두지 않는 이유: "cron·clamscan은 무시"가 보이면 우회법이 됨(12/1 사용자 결정) |
-| `respond.py` | 차단 모드(Zscaler 자동 격리 대응). 기준선 오탐 0건 유형 = 미끼 **사용**(디코이 sshd 미끼 키·PG 미끼 계정·backup-legacy 키)만 격리 대상. `config.yml response.mode` detect(기본)/block, 방식은 환경 프로필 `response.method`: `security_group`(AWS 사고 대응 가이드 — 원래 SG 태그 → 포렌식 대기 → ir-flush로 추적 해제 → ir-isolation → EBS 스냅숏) / `deflect`(Attivo Deflect 격리 — 새 아웃바운드 전부 디코이로, 수신기·팜 제외). `watch`·`isolate`·`release`·`status` | fp-analysis.md 7절, 시나리오 4 |
+| `respond.py` | 차단 모드(자동 격리 — 실전에서는 쓰지 않음). 기준선 오탐 0건 유형 = 미끼 **사용**(디코이 sshd 미끼 키·PG 미끼 계정·backup-legacy 키)만 격리 대상. `config.yml response.mode` detect(기본)/block, 방식은 환경 프로필 `response.method`: `security_group`(AWS 사고 대응 가이드 — 원래 SG 태그 → 포렌식 대기 → ir-flush로 추적 해제 → ir-isolation → EBS 스냅숏) / `deflect`(Attivo Deflect 격리 — 새 아웃바운드 전부 디코이로, 수신기·팜 제외). `watch`·`isolate`·`release`·`status` | fp-analysis.md 7절, 시나리오 4 |
 | `exposure.py` | 노출 제거(Illusive ASM 대응) 자동 탐색 — 표준입력 수집기로 회사 서버의 SSH 키·AWS 자격증명·평문 비밀·셸 기록·프로세스 환경·연결을 찾아 **값 단위로** 레지스트리 미끼와 실제 노출을 나눔. 삭제는 안 함 | 변경 F, 11/27 결정 |
 
 ---

@@ -62,4 +62,4 @@ git config core.hooksPath .githooks
 | projection(Acalvio 투영) | 투영 디코이 stg-01·dev-01, 센서 → 팜 디코이 VM |
 | engagement(Attivo 행동 기록) | db-backup-01 세션 기록, 팜이 디코이 디스크 밖에서 세션 기록 |
 | forensics(Illusive 출발지 포렌식) | 관리 쪽 출발지 포렌식(투영이 있으면 tar-pit) |
-| 항상(자체 설계) | web-01·app-01·db-backup-01(실제 OS 디코이)·경보 수신기·억제·침투 체인·자동 격리(차단 모드일 때)·미끼 엔진 |
+| 항상(자체 설계) | web-01·app-01·db-backup-01(실제 OS 디코이)·경보 수신기·억제·침투 체인·미끼 엔진 |
