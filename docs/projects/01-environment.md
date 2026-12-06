@@ -53,7 +53,12 @@ Deceptive-2의 첫 번째 프로젝트. 시중 디셉션 제품의 주요 기능
 
 ## 2. 무대: 가상 회사 모아예약
 
-전체 구성도와 자산별 프로세스·네트워크 동작은 부록(구성도)에 정리했다.
+같은 회사를 공격자와 방어자가 어떻게 보는지 나란히 그렸다. 서버별 프로세스까지 담은 상세 구성도와 자산별 동작은 부록에 정리했다.
+
+![구성도 · 간단 · 공격자 시점](arch-simple-attacker.png)
+
+![구성도 · 간단 · 방어자 시점](arch-simple-defender.png)
+
 소규모 매장 예약 SaaS. 백업을 서버(rsync)에서 S3(IAM 역할)로 옮긴 뒤 **옛 서버와 옛 키를 정리하지 않은 회사**다. 이 정리 안 한 흔적이 디코이와 미끼가 있을 이유가 된다.
 
 | 호스트 | 역할 |
@@ -361,9 +366,13 @@ Deceptive-2의 첫 번째 프로젝트. 시중 디셉션 제품의 주요 기능
 
 AWS 서울 리전에 올렸던 구성을 설정 파일과 설계 문서에 맞춰 정리했다. **의도한 상태**를 적었고, 어긋났던 일은 [본문 9절](01-environment.md)의 번호로 가리킨다. 지금 AWS 자원은 없다.
 
-![상세 구성도](01-architecture.png)
+공격자 시점 그림은 서버마다 보이는 포트·프로세스·파일만 그렸다. 어느 것이 디코이인지, 무엇이 감시 장치인지는 표시하지 않았다. 방어자 시점 그림의 번호는 아래 2절 '네트워크 흐름' 표와 같다.
 
-원본 `01-architecture.svg`, 다시 그리기 `python3 docs/projects/architecture/generate.py`. 기술 스위치를 켜고 끈 조합별 그림은 `../architecture/`(생성기 설명은 루트 `README.md`)에 있다.
+![구성도 · 상세 · 공격자 시점](arch-detail-attacker.png)
+
+![구성도 · 상세 · 방어자 시점](arch-detail-defender.png)
+
+간단 구성도 두 장과 상세 구성도 두 장은 AWS 공식 아이콘(Architecture Icons)으로 그렸다. 원본은 `arch-*.svg`이고, 네 장을 PowerPoint 도형으로 옮긴 `architecture.pptx`도 있어 고쳐 쓸 수 있다. 다시 그리려면 `python3 docs/projects/architecture/generate.py`를 실행한다(PPTX에는 python-pptx와 ImageMagick이 필요하다). 기술 스위치를 켜고 끈 조합별 그림은 `../architecture/`에 있다(생성기 설명은 루트 `README.md`).
 
 ## 1. 자산별 정리
 | 자산 | 위치 | 들어올 수 있는 길 | 듣는 것·도는 것 | 평소에 해야 하는 일 | 하면 안 되는 일 | 어긋났던 번호 |
