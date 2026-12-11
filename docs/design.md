@@ -2,7 +2,7 @@
 
 프로젝트 1(진짜 같은 기만 환경 구축)의 설계 참고 문서. **확정된 설계와 그 근거만** 적는다. 결정 경위는 `04-learning-log.md`, 옛 전문은 git 기록(12/5 압축 전)에 있다.
 - A부 인프라 설계 · B부 요소별 결정과 근거 · C부 로컬↔AWS 대응. 절 번호는 코드 주석이 가리키므로 바꾸지 않는다("design.md A부 4절")
-- 전체 구성과 의도한 동작은 `projects/01-environment.md 부록`, 실전에서 드러난 빈틈은 `projects/01-environment.md` 7절
+- 전체 구성과 의도한 동작은 `projects/deceptive-2-report.md` 부록, 실전에서 드러난 빈틈은 `projects/deceptive-2-report.md` 11·14절
 
 ---
 
@@ -126,7 +126,7 @@
 - **미끼 열람·결과 기반 감시**: 미끼 파일마다 규칙을 두지 않고 **자격증명 위치 일반 규칙** — 로그인 셸 계정의 `~/.ssh`·`~/.aws`, 서비스 `EnvironmentFile`(`secret-files`) + `authorized_keys`·`/etc/ld.so.preload`·`/etc/cron.d`·사용자 crontab 변경(`persistence`, P0). 규칙은 그 서버 계정에서 생성(`audit/account-rules.sh`)
   - 근거: 미끼마다 규칙이 있으면 root가 `auditctl -l` 한 줄로 미끼 지도를 얻는다(Illusive가 엔드포인트에 감시를 두지 않는 이유). 일반 규칙이면 진짜 자격증명 탐색도 잡힌다
   - 대가: 진짜 파일 열람도 경보 → 억제 규칙(관리 쪽)
-- **상주 프로세스·데몬 감시는 설계에 없다**(P0·P1 모두). 실전에서 드러난 빈틈 — `projects/01-environment.md` 7절
+- **상주 프로세스·데몬 감시는 설계에 없다**(P0·P1 모두). 실전에서 드러난 빈틈 — `projects/deceptive-2-report.md` 10.4·14.2절
 
 ### 6. sshd·접속 흔적
 - 비밀번호 인증 끔(EC2 이미지 기본값과 같게), 호스트 키 시각은 첫 구축 시각(재구축 때 옮긴 서사), `LogLevel VERBOSE`(실패한 키 지문까지, 공통 베이스)
@@ -217,7 +217,7 @@
 - 투영 디코이: EC2에서 못 맞춘 장치 문자열(NVMe 모델·PCI 제조사 ID·IDE·virtio_net), 첫 접속 2.2초(tar-pit), 빌드 뒤 인터넷 없음
 - 트랩 양보의 1초 틈, 서버가 먼저 말하는 프로토콜(SSH)엔 페이로드 관문 불가
 - app-01 SSH 호스트 키가 11/23 사고로 재생성됨(시각만 복구)
-- 실전(프로젝트 2)에서 드러난 빈틈은 `projects/01-environment.md` 7절
+- 실전 검증에서 드러난 빈틈은 `projects/deceptive-2-report.md` 11·14절
 
 ### 22. 기술 고르기
 | 기술(벤더) | 선택 | 이유 |
@@ -299,7 +299,7 @@
 <!-- 옛 docs/vendor.md (12/6 문서 통합) -->
 
 프로젝트 1의 벤더 참고 문서. A부 시중 디셉션 솔루션 조사(11/19, 특허·제3자 리뷰·공식 문서) · B부 기능별 구현 현황(최종).
-실전(12/3~4)에서 각 기능이 어떻게 됐는지는 `projects/01-environment.md` 4절 "실전"과 `projects/02-operation-validation.md` 7.3절이 기준이다. 절 번호는 코드 주석이 가리키므로 바꾸지 않는다.
+실전(12/3~4)에서 각 기능이 어떻게 됐는지는 `projects/deceptive-2-report.md` 4절(구현)과 10.3절(실전)이 기준이다. 절 번호는 코드 주석이 가리키므로 바꾸지 않는다.
 
 ---
 
@@ -379,7 +379,7 @@
 | | 지속성 | T1574.006, T1053.003, T1098.004 | 결과 기반 감시 P0(`ld.so.preload`·`cron.d`·crontab·`authorized_keys`) |
 
 #### 6-2. P1 — 구현한 만큼 보고(드롭)
-실행·숨김(T1059.004, T1564.001), 셸 시작 파일(T1546.004), 자격증명 덤프(T1003.008), 삭제된 페이로드 사본 보존. **상주 프로세스·데몬 감시는 P0·P1 어디에도 없었다**(실전에서 드러남, `projects/02-operation-validation.md` 7.4절)
+실행·숨김(T1059.004, T1564.001), 셸 시작 파일(T1546.004), 자격증명 덤프(T1003.008), 삭제된 페이로드 사본 보존. **상주 프로세스·데몬 감시는 P0·P1 어디에도 없었다**(실전에서 드러남, `projects/deceptive-2-report.md` 10.4절)
 
 ### 출처
 - Illusive: [Shadow](https://www.proofpoint.com/us/products/identity-threat-detection-response/shadow), [솔루션 브리프](https://www.proofpoint.com/sites/default/files/solution-briefs/pfpt-au-sb-shadow.pdf), [SC 리뷰](https://www.scworld.com/product-test/illusive-networks-illusive), [KuppingerCole](https://www.kuppingercole.com/research/ev80426/illusive-platform), 특허 [US10382483](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10382483) · [US10382484](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10382484) · [US10404747](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10404747)

@@ -1,11 +1,11 @@
 # Deceptive-2
 
 시중 디셉션 솔루션의 주요 기능을 AWS 위 가상 회사(모아예약)에 직접 구현하고, 실제 공격자 앞에서 작동하는지 검증하는 프로젝트. 원래 마감 2026-12-04.
-두 프로젝트로 나눈다: **1. 진짜 같은 기만 환경 구축**(인프라·디코이·벤더 메커니즘 구현) / **2. 기만 환경 운영과 실전 검증**(운영·공개 노출 실험·AI 자율 공격 ARTEX).
+통합 보고서 구성: **전반부(진짜 같은 기만 환경 구축)** — 인프라·디코이·벤더 메커니즘 구현 / **후반부(기만 환경 운영과 실전 검증)** — 운영·공개 노출 실험·AI 자율 공격 ARTEX·제거 비교 실험.
 직전 프로젝트: [Cowrie SSH 허니팟 shell/proxy 비교](https://deceptive.ddyoru.cloud/analysis/)
 
 - 시작점: `docs/guide.md`(작업 기준서) · 설계 `docs/design.md` · 벤더 `docs/design.md(D·E부)` · 운영 `docs/guide.md(운영)`
-- 보고서 `docs/projects/`(01 = 프로젝트 1, 02 = 프로젝트 2) · 학습 로그 `docs/04-learning-log.md` · 옛 계획·인수인계 `docs/archive/`
+- 보고서 `docs/projects/deceptive-2-report.md`(환경 구축 + 실전 검증 + 부록 통합본) · 학습 로그 `docs/04-learning-log.md` · 옛 계획·인수인계 `docs/archive/`
 
 ## 폴더
 

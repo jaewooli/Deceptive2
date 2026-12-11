@@ -4,10 +4,10 @@
 최종 갱신: 2026-12-06
 
 ## 1. 지금 상태 (12/4 밤)
-- 원래 마감 2026-12-04. 구현·검증·2차 공개 실험·ARTEX 실험은 끝. 보고서(프로젝트 두 개)와 블로그가 남음
+- 원래 마감 2026-12-04. 구현·검증·2차 공개 실험·ARTEX 실험은 끝. 통합 보고서(`projects/deceptive-2-report.md`) 작성 완료, 블로그가 남음
 - **AWS 자원 0** (12/4 `down.sh` 실삭제, 스냅숏 포함)
 - ARTEX 컨테이너는 중지(삭제 안 함, `~/40_ARTEX/artex-global`). 원자료 `out/artex-2026-12-04/`(git 밖)
-- 12/5~6 추가 ARTEX 실험 2회(Illusive 끔·Acalvio 끔) 끝, AWS 다시 내림. 원자료 `out/artex-2026-12-06/`(git 밖), 결과는 `projects/02-operation-validation.md` 13절
+- 12/5~6 추가 ARTEX 실험 2회(Illusive 끔·Acalvio 끔) 끝, AWS 다시 내림. 원자료 `out/artex-2026-12-06/`(git 밖), 결과는 `projects/deceptive-2-report.md` 12절
 - 로컬 랩의 켜짐 상태는 확인하고 쓴다(`infra/local-vm/lab.sh status`)
 
 ## 2. 목표
@@ -20,8 +20,8 @@ AWS에 가상 회사 인프라를 만들고, 상용 디셉션 제품의 핵심 �
 ## 3. 프로젝트 구성 (12/4 사용자 결정)
 | 프로젝트 | 담는 것 | 보고서 |
 |---|---|---|
-| 1. 진짜 같은 기만 환경 구축 (본체) | 클라우드 인프라, 디코이·투영 설비, 벤더 메커니즘 구현과 그 이유 | `projects/01-environment.md`·`projects/01-environment.md 부록`(본문 초안, 특이사항 핵심 9개 + 전체 57개, 항목마다 근거) |
-| 2. 기만 환경 운영과 실전 검증 | 운영, 공개 노출 실험, **ARTEX(본체)** | `projects/02-operation-validation.md` |
+| 1. 진짜 같은 기만 환경 구축 (본체) | 클라우드 인프라, 디코이·투영 설비, 벤더 메커니즘 구현과 그 이유 | `projects/deceptive-2-report.md` 전반부(1~6절·13.1절·부록) |
+| 2. 기만 환경 운영과 실전 검증 | 운영, 공개 노출 실험, **ARTEX(본체)** | `projects/deceptive-2-report.md` 후반부(7~15절) |
 
 단계 구분(근거 = 질문이 바뀌는 지점): 계획 11/19 → 회사 만들기 11/19~21 → 디코이 진정성 11/21~23·12/1 → 끌어들이는 기능 11/22~23 → 잡은 뒤의 기능 11/23~26 → 클라우드 이식 11/26~30 → 탐지 품질·대응 12/1~2 → 실제 공격자 검증 12/2~4
 
@@ -69,8 +69,7 @@ AWS에 가상 회사 인프라를 만들고, 상용 디셉션 제품의 핵심 �
 |---|---|---|
 | `guide.md` | 이 문서: 기준서(1~7절) + **운영 A·B·C부**(AWS 올리기·내리기, 로컬 팜 복구, 트러블슈팅) + 피드백 원문 + 직무 연결 | 상태·결정·절차가 바뀌면 |
 | `design.md` | 프로젝트 1 참고: A 인프라 · B 요소별 결정과 근거 · C 로컬↔AWS · **D 벤더 조사 · E 기능별 구현 현황**(옛 vendor.md) | 설계·기능이 바뀌면 |
-| `projects/01-environment.md` | 프로젝트 1 보고서 + 부록(구성도와 자산별 동작, 옛 01-architecture.md). 사실이 어긋나면 `projects/`가 기준 | 사용자와 함께 |
-| `projects/02-operation-validation.md` | 프로젝트 2 보고서 | 사용자와 함께 |
+| `projects/deceptive-2-report.md` | 통합 보고서(환경 구축 + 실전 검증 + 부록 구성도). 사실이 어긋나면 `projects/`가 기준 | 사용자와 함께 |
 | `04-learning-log.md` | 학습 로그 | 그날 |
 | `blog/` | 올릴 글 `p1-environment.md`·`p2-validation.md` + `drafts.md`(올리기 전 확인 목록과 옛 초안) | 사용자 |
 | `archive/` | 옛 인수인계(`HANDOFF.md`)·계획/WBS(`plan-wbs.md`, 최초 목표 부록). 코드 주석의 `HANDOFF N절`·`plan-wbs N절`은 여기 | 갱신 안 함 |
